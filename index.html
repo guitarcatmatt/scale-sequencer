@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scale Sequencer</title>
+<meta name="claude:search" content="A guitar scale sequencing tool. Pick a key, scale, tuning and fingering (CAGED, 3 notes per string or Berklee positions), enter a number sequence such as 1 2 3 4, and see it as fretboard diagrams, tab and a contour graph, with playback. Also called a scale variator, scale pattern generator or guitar practice app.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <form class="controls" id="controls" onsubmit="return false">
+    <h1>Scale Sequencer</h1>
+    <button type="button" id="settings" aria-expanded="false">Change scale and sequence</button>
+
+    <fieldset>
+      <legend>Scale</legend>
+      <div class="pair key">
+        <label>Key <select data-key="root" id="root"></select></label>
+        <label>Scale <select data-key="scale" id="scale"></select></label>
+      </div>
+      <label>Tuning <select data-key="tuning" id="tuning"></select></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>On the neck</legend>
+      <label>Fingering
+        <select data-key="layout" id="layout">
+          <optgroup label="Scale systems">
+            <option value="caged">CAGED (5 shapes)</option>
+            <option value="3nps">3 notes per string (3NPS)</option>
+            <option value="berklee">Berklee (7 positions)</option>
+          </optgroup>
+          <optgroup label="From any fret">
+            <option value="position">One position</option>
+            <option value="2">2 notes per string</option>
+            <option value="3">3 notes per string</option>
+            <option value="4">4 notes per string</option>
+          </optgroup>
+        </select>
+      </label>
+      <p class="help" id="layoutNote" hidden></p>
+      <div id="shapeBox" class="stack">
+        <label><span id="shapeWord"></span> <select id="shape"></select></label>
+        <div class="pair">
+          <button type="button" id="prevShape">Lower on neck</button>
+          <button type="button" id="nextShape">Higher on neck</button>
+        </div>
+        <p class="help" id="shapeHelp"></p>
+      </div>
+      <label id="fretBox">Starting fret <output id="fretOut"></output>
+        <input type="range" min="0" max="19" data-key="fret" data-type="number">
+      </label>
+      <div class="pair">
+        <label>From string <select data-key="lowString" data-type="number" id="lowString"></select></label>
+        <label>To string <select data-key="highString" data-type="number" id="highString"></select></label>
+      </div>
+      <label>Range
+        <select data-key="range">
+          <option value="all">Every note in the fingering</option>
+          <option value="root">From the lowest root up</option>
+          <option value="1">1 octave, root to root</option>
+          <option value="2">2 octaves, root to root</option>
+        </select>
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Sequence</legend>
+      <label>Preset <select id="preset"></select></label>
+      <label>Number sequence
+        <input type="text" data-key="pattern" id="pattern" autocomplete="off" spellcheck="false" aria-describedby="patternHelp">
+      </label>
+      <div class="keys" id="keys" role="group" aria-label="Add a number to the sequence"></div>
+      <p class="help" id="patternHelp"></p>
+      <div class="pair">
+        <button type="button" id="prevVar">Previous order</button>
+        <button type="button" id="nextVar">Next order</button>
+      </div>
+      <label>Move each group by
+        <select data-key="shift" data-type="number" id="shift"></select>
+      </label>
+      <label>Direction
+        <select data-key="direction">
+          <option value="up">Up</option>
+          <option value="down">Down</option>
+          <option value="both">Up, then down</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" data-key="alternate"> Reverse every other group</label>
+    </fieldset>
+
+    <fieldset>
+      <legend>My sequences</legend>
+      <div class="save">
+        <input type="text" id="saveName" placeholder="Name this sequence" aria-label="Sequence name" maxlength="60">
+        <button type="button" id="save">Save</button>
+      </div>
+      <ul id="saved"></ul>
+      <p class="help" id="syncNote" role="status" hidden></p>
+    </fieldset>
+  </form>
+
+  <main>
+    <div class="transport">
+      <button type="button" id="play" class="primary">Play</button>
+      <label>Tempo <input type="number" min="30" max="260" data-key="tempo" data-type="number"></label>
+      <label>Rhythm
+        <select data-key="perBeat" data-type="number">
+          <option value="1">Quarter notes</option>
+          <option value="2">Eighth notes</option>
+          <option value="3">Triplets</option>
+          <option value="4">Sixteenth notes</option>
+          <option value="6">Sextuplets</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" data-key="loop"> Loop</label>
+      <label class="check"><input type="checkbox" data-key="click"> Metronome</label>
+    </div>
+
+    <h2 id="title"></h2>
+    <p id="summary"></p>
+
+    <ol id="groups" aria-label="Notes in each group"></ol>
+
+    <section>
+      <div class="head">
+        <h3>Fretboard</h3>
+        <label>Show <select data-key="labels">
+          <option value="name">Note names</option>
+          <option value="degree">Intervals</option>
+        </select></label>
+        <label class="check"><input type="checkbox" data-key="lefty"> Left-handed</label>
+        <button type="button" id="resetEdits" hidden>Undo my note changes</button>
+      </div>
+      <div class="step" id="step">
+        <button type="button" id="wholeScale" aria-pressed="true">Whole scale</button>
+        <button type="button" id="prevGroup">Previous group</button>
+        <button type="button" id="nextGroup">Next group</button>
+        <button type="button" id="playGroup" hidden>Play group</button>
+        <span id="groupName" aria-live="polite"></span>
+      </div>
+      <div class="scroll" id="neck"></div>
+      <p class="help">Step through the groups with the buttons or the left and right arrow keys. Click any fret to add or remove a note.</p>
+    </section>
+
+    <section id="contourBox">
+      <div class="head"><h3>Contour</h3></div>
+      <div class="scroll" id="contour"></div>
+      <p class="help">The shape of the line. Each step up is one scale note, and the darker lines are the root.</p>
+      <div id="matchBox">
+        <h4>Same movement, different start</h4>
+        <p class="help">These follow the same line, but each group begins on a different note. Click one to switch to it and hear three groups.</p>
+        <div id="matches" class="minis"></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="head">
+        <h3>Tab</h3>
+        <button type="button" id="copy">Copy tab</button>
+        <button type="button" id="print">Print</button>
+      </div>
+      <div class="scroll" id="tab"></div>
+    </section>
+
+    <section>
+      <div class="head">
+        <h3>Each group</h3>
+        <label class="check"><input type="checkbox" data-key="arrows"> Show arrows</label>
+      </div>
+      <p class="help">Click a diagram to hear it and watch each note light up in order.</p>
+      <div id="cells" class="minis"></div>
+    </section>
+
+    <section id="allShapes">
+      <div class="head"><h3 id="allTitle"></h3></div>
+      <p class="help">Click one to use it.</p>
+      <div id="shapes" class="minis"></div>
+    </section>
+  </main>
+</div>
+<script src="theory.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

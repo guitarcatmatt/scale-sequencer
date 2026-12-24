@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en"><meta charset="utf-8"><title>Scale Sequencer tests</title>
+<body style="font:15px/1.6 system-ui;margin:24px"><h1>Tests</h1><pre id="out"></pre>
+<script src="theory.js"></script>
+<script>
+const same = (a, b, msg = '') => {
+  const [x, y] = [JSON.stringify(a), JSON.stringify(b)];
+  if (x !== y) throw new Error(`${msg} got ${x}, expected ${y}`);
+};
+const assert = { equal: same, deepEqual: same };
+function test(name, run) {
+  let line = 'PASS  ' + name;
+  try { run(); } catch (e) { line = 'FAIL  ' + name + '\n      ' + e.message; }
+  document.getElementById('out').textContent += line + '\n';
+}
+</script>
+<script src="theory.test.js"></script>
+</body></html>

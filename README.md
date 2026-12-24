@@ -1,0 +1,39 @@
+# Scale Sequencer
+
+Builds guitar scale sequences and shows them as tab, fretboard diagrams and sound.
+
+**To use it:** double-click `index.html`. Keep all the files together in the same folder.
+
+## Files
+
+- `index.html`: the page
+- `style.css`: how it looks
+- `theory.js`: the music logic (scales, tunings, CAGED / 3NPS / Berklee shapes, sequences, tab)
+- `app.js`: controls, diagrams, playback, saved sequences
+- `tests.html` and `theory.test.js`: open `tests.html` in a browser to check the music logic
+
+## Decisions so far
+
+- Diagram dots show note names or intervals only. No finger numbers or playing-order numbers.
+- The contour graph shows the whole sequence. "Same movement, different start" lists the sequences that make the same endless line (124, 131 and 312), an idea from a page of three-note diatonic patterns.
+- With Direction set to Down, the app flips the number sequence: 1 2 4 is played as 4 3 1.
+- Groups stop when the next one would run past the top note of the range.
+- CAGED and Berklee need standard tuning intervals. 3NPS needs a scale of seven or more notes.
+- Berklee shapes are William Leavitt's, taken from two online charts and not checked against the book. Where two of his types start on the same note, the one with less stretching is used.
+- Harmonic minor and similar scales adapt the major shapes by moving the changed notes on the same string.
+- Saved sequences live in the browser that saved them, not in this folder.
+
+- On narrow screens the settings fold away behind a button and the Play bar stays at the top.
+
+## Not tested yet
+
+- Printing and the Copy tab button
+- The guitar sound, by ear
+
+## Ideas for later
+
+- Picking directions and rests
+- String skipping
+- Let groups continue past the top note, so every scale degree gets one
+- Arrows on the main fretboard
+- Save sequences to a file, to back them up or move them between browsers

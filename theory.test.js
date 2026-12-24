@@ -1,0 +1,165 @@
+// Open tests.html in a browser to run these.
+const T = window.Theory;
+
+const base = { tuning: 'Standard', layout: 'position', lowString: 0, highString: 5, edits: [] };
+const byString = notes => {
+  const out = [[], [], [], [], [], []];
+  notes.forEach(n => out[n.string].push(n.fret));
+  return out;
+};
+
+test('A minor pentatonic at fret 5 is the familiar box', () => {
+  const { notes } = T.buildFingering({ ...base, root: 'A', scale: 'Minor pentatonic', fret: 5 });
+  assert.deepEqual(byString(notes), [[5, 8], [5, 7], [5, 7], [5, 7], [5, 8], [5, 8]]);
+});
+
+test('G major, 3 notes per string from fret 3', () => {
+  const { notes } = T.buildFingering({ ...base, root: 'G', scale: 'Major (Ionian)', layout: '3', fret: 3 });
+  assert.deepEqual(byString(notes), [[3, 5, 7], [3, 5, 7], [4, 5, 7], [4, 5, 7], [5, 7, 8], [5, 7, 8]]);
+});
+
+test('one position never skips or repeats a scale note, in any key, scale or tuning', () => {
+  for (const tuning of Object.keys(T.TUNINGS)) for (const root of T.ROOTS) for (const scale of Object.keys(T.SCALES)) {
+    const highString = T.TUNINGS[tuning].length - 1;
+    const { notes } = T.buildFingering({ ...base, tuning, highString, root, scale, fret: 5 });
+    const map = T.scaleMap(root, scale);
+    const expected = [];
+    for (let m = notes[0].midi; m <= notes.at(-1).midi; m++) if (map.has(m % 12)) expected.push(m);
+    assert.deepEqual(notes.map(n => n.midi), expected, `${tuning} ${root} ${scale}`);
+  }
+});
+
+test('notes are spelled for the key', () => {
+  const names = (r, s) => [...T.scaleMap(r, s).values()].map(n => n.name).join(' ');
+  assert.equal(names('F', 'Major (Ionian)'), 'F G A Bb C D E');
+  assert.equal(names('E', 'Harmonic minor'), 'E F# G A B C D#');
+  assert.equal(names('C', 'Blues'), 'C Eb F Gb G Bb');
+});
+
+test('sequences move through the scale', () => {
+  assert.deepEqual(T.buildCells(5, [1, 2, 3], 1, 'up'), [[0, 1, 2], [1, 2, 3], [2, 3, 4]]);
+  assert.deepEqual(T.buildCells(4, [1, 3], 1, 'down'), [[3, 1], [2, 0]]);
+  assert.deepEqual(T.buildCells(4, [1, 2, 3], 1, 'up', true), [[0, 1, 2], [3, 2, 1]]);
+  assert.deepEqual(T.buildCells(3, [1], 1, 'both').flat(), [0, 1, 2, 1, 0]);
+  assert.deepEqual(T.buildCells(3, [1, 2, 3, 4], 1, 'up'), []);
+});
+
+test('patterns parse, and bad ones are refused', () => {
+  assert.deepEqual(T.parsePattern('1324'), [1, 3, 2, 4]);
+  assert.deepEqual(T.parsePattern('1, 3 2'), [1, 3, 2]);
+  for (const bad of ['', 'abc', '0 1', '1.5', '1 99']) assert.equal(T.parsePattern(bad), null);
+});
+
+test('stepping through orders visits all of them, then wraps', () => {
+  const seen = new Set();
+  let p = [1, 2, 3, 4];
+  for (let i = 0; i < 24; i++) { seen.add(p.join('')); p = T.permute(p, 1); }
+  assert.equal(seen.size, 24);
+  assert.deepEqual(p, [1, 2, 3, 4]);
+  assert.deepEqual(T.permute(T.permute([2, 1, 3], 1), -1), [2, 1, 3]);
+});
+
+test('notes added and removed by hand are respected', () => {
+  const { notes } = T.buildFingering({ ...base, root: 'A', scale: 'Minor pentatonic', fret: 5, edits: ['0:5', '0:6'] });
+  assert.deepEqual(byString(notes)[0], [6, 8]);
+});
+
+test('tab rows line up', () => {
+  const { notes } = T.buildFingering({ ...base, root: 'A', scale: 'Minor pentatonic', fret: 9 });
+  const text = T.tabText(T.layoutTab(notes, 'Standard', 4, 4, 80));
+  const rows = text.split('\n').filter(l => l.includes('|'));
+  assert.equal(new Set(rows.map(r => r.length)).size, 1);
+});
+
+test('C major in groups: up by 2nds, 3rds and 4ths, over one octave', () => {
+  const { notes } = T.buildFingering({ ...base, root: 'C', scale: 'Major (Ionian)', fret: 7, range: '1' });
+  const groups = (pattern, shift) => T.buildCells(notes.length, pattern, shift, 'up')
+    .map(c => c.map(i => notes[i].name).join('')).join(' ');
+  assert.equal(notes.map(n => n.name).join(''), 'CDEFGABC');
+  assert.equal(groups([1, 2, 3, 4], 1), 'CDEF DEFG EFGA FGAB GABC');
+  assert.equal(groups([1, 2, 3, 4], 2), 'CDEF EFGA GABC');
+  assert.equal(groups([1, 2, 3, 4], 3), 'CDEF FGAB');
+  assert.equal(groups([1, 3, 2, 4], 1), 'CEDF DFEG EGFA FAGB GBAC');
+});
+
+// Published fret charts, string by string from low E.
+const shapesOf = (system, root, scale, tuning = 'Standard') => T.systemShapes(system, { root, scale, tuning });
+const frets = s => byString(s.notes).map(x => x.join(' ')).join(' | ');
+const shape = (list, id, min) => frets(list.find(s => s.id === id && s.min === min));
+
+test('CAGED: G major matches the published shapes', () => {
+  const g = shapesOf('caged', 'G', 'Major (Ionian)');
+  assert.equal(shape(g, 'E', 2), '2 3 5 | 2 3 5 | 2 4 5 | 2 4 5 | 3 5 | 2 3 5');
+  assert.equal(shape(g, 'D', 4), '5 7 8 | 5 7 | 4 5 7 | 4 5 7 | 5 7 8 | 5 7 8');
+  assert.equal(shape(g, 'C', 7), '7 8 10 | 7 9 10 | 7 9 10 | 7 9 | 7 8 10 | 7 8 10');
+  assert.equal(shape(g, 'A', 9), '10 12 | 9 10 12 | 9 10 12 | 9 11 12 | 10 12 13 | 10 12');
+  assert.equal(shape(g, 'G', 11), '12 14 15 | 12 14 15 | 12 14 | 11 12 14 | 12 13 15 | 12 14 15');
+});
+
+test('CAGED: A minor pentatonic and blues give the familiar boxes', () => {
+  const p = shapesOf('caged', 'A', 'Minor pentatonic');
+  assert.equal(shape(p, 'E', 5), '5 8 | 5 7 | 5 7 | 5 7 | 5 8 | 5 8');
+  assert.equal(shape(p, 'D', 7), '8 10 | 7 10 | 7 10 | 7 9 | 8 10 | 8 10');
+  assert.equal(shape(shapesOf('caged', 'A', 'Blues'), 'E', 5), '5 8 | 5 6 7 | 5 7 | 5 7 8 | 5 8 | 5 8');
+});
+
+test('Berklee: Leavitt types 1 to 4 in second position', () => {
+  const at = (root, id, min) => shape(shapesOf('berklee', root, 'Major (Ionian)'), id, min);
+  assert.equal(at('C', '4', 1), '1 3 5 | 2 3 5 | 2 3 5 | 2 4 5 | 3 5 | 1 3 5');
+  assert.equal(at('F', '1', 1), '1 3 5 | 1 3 5 | 2 3 5 | 2 3 5 | 3 5 | 1 3 5');
+  assert.equal(at('G', '7', 2), '2 3 5 | 2 3 5 | 2 4 5 | 2 4 5 | 3 5 | 2 3 5');
+  assert.equal(at('D', '3', 2), '2 3 5 | 2 4 5 | 2 4 5 | 2 4 | 2 3 5 | 2 3 5');
+  assert.equal(at('A', '6', 2), '2 4 5 | 2 4 5 | 2 4 6 | 2 4 | 2 3 5 | 2 4 5');
+});
+
+test('3NPS: G major pattern 1', () => {
+  assert.equal(shape(shapesOf('3nps', 'G', 'Major (Ionian)'), '1', 3), '3 5 7 | 3 5 7 | 4 5 7 | 4 5 7 | 5 7 8 | 5 7 8');
+});
+
+test('every system, key and scale: all shapes present, no wrong, skipped or repeated notes', () => {
+  for (const tuning of ['Standard', '7-string', 'Bass (4-string)', 'Half step down']) for (const system of T.SYSTEMS) for (const root of T.ROOTS) for (const scale of Object.keys(T.SCALES)) {
+    if (T.systemProblem(system, scale, tuning)) continue;
+    const list = shapesOf(system, root, scale, tuning);
+    const map = T.scaleMap(root, scale);
+    const label = `${tuning} ${system} ${root} ${scale}`;
+    assert.equal(new Set(list.map(s => s.id)).size, system === 'caged' ? 5 : map.size, label);
+    for (const s of list) {
+      const got = s.notes.map(n => n.midi);
+      const want = [];
+      for (let m = got[0]; m <= got.at(-1); m++) if (map.has(m % 12)) want.push(m);
+      assert.deepEqual(got, want, `${label} ${s.id}`);
+      if (system !== '3nps' && s.max - s.min > 6) throw new Error(`${label} ${s.id} spans ${s.max - s.min + 1} frets`);
+    }
+  }
+});
+
+test('systems are refused where they make no sense', () => {
+  assert.equal(T.systemProblem('caged', 'Whole tone', 'Standard'), 'not for this scale');
+  assert.equal(T.systemProblem('berklee', 'Minor pentatonic', 'Standard'), 'not for this scale');
+  assert.equal(T.systemProblem('caged', 'Dorian', 'DADGAD'), 'needs standard tuning');
+  assert.equal(T.systemProblem('3nps', 'Blues', 'Standard'), 'not for this scale');
+  assert.equal(T.systemProblem('3nps', 'Dorian', 'DADGAD'), '');
+});
+
+test('same movement, different start', () => {
+  const same = (p, shift) => T.sameMovement(p, shift).map(c => c.join('')).join(' ');
+  assert.equal(same([1, 2, 1], 1), '121 212 123');
+  assert.equal(same([1, 2, 4], 1), '124 131 312');
+  assert.equal(same([1, 2, 5], 1), '125 141 412');
+  assert.equal(same([1, 2, 6], 1), '126 151 512');
+  assert.equal(same([1, 2, 7], 1), '127 161 612');
+  assert.equal(same([1, 2, 8], 1), '128 171 712');
+  assert.equal(same([3, 1, 2], 1), '124 131 312');
+});
+
+test('matching sequences really are one line, started later', () => {
+  const line = (p, shift) => [0, 1, 2, 3, 4, 5].flatMap(g => p.map(n => n + g * shift));
+  for (const p of [[1, 2, 4], [1, 3, 2, 4], [1, 5, 3], [2, 1, 4, 3, 6]]) for (const shift of [1, 2, 3]) {
+    const all = T.sameMovement(p, shift);
+    const whole = line(all[0], shift);
+    all.forEach((cell, k) => {
+      const n = p.length * 4;
+      assert.deepEqual(T.normalize(whole.slice(k, k + n)), T.normalize(line(cell, shift).slice(0, n)), `${p} ${shift}`);
+    });
+  }
+});
