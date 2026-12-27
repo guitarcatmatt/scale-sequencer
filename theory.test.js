@@ -163,3 +163,44 @@ test('matching sequences really are one line, started later', () => {
     });
   }
 });
+
+test('CAGED E shape: rising groups start on the root, falling ones use every note', () => {
+  const o = { ...base, root: 'C', scale: 'Major (Ionian)', layout: 'caged', shape: 'E', fret: 7, range: 'all' };
+  const groups = (more, direction) => {
+    const { notes, start } = T.buildFingering({ ...o, ...more });
+    return T.buildCells(notes.length, [1, 2, 3, 4], 1, direction, false, start).map(c => c.map(i => notes[i].name).join(''));
+  };
+  assert.equal(T.buildFingering(o).notes[0].name, 'B');
+  assert.equal(groups({}, 'up')[0], 'CDEF');
+  assert.equal(groups({}, 'down').at(-1), 'EDCB');
+  assert.equal(groups({ edits: ['0:5'] }, 'up')[0], 'ABCD');
+  assert.equal(groups({ shape: 'D', fret: 9 }, 'up')[0], 'DEFG');
+});
+
+test('key signatures', () => {
+  const k = (r, s) => T.keySignature(r, s);
+  assert.equal(k('C', 'Major (Ionian)'), 0);
+  assert.equal(k('F#', 'Major (Ionian)'), 6);
+  assert.equal(k('Gb', 'Major (Ionian)'), -6);
+  assert.equal(k('D', 'Dorian'), 0);
+  assert.equal(k('A', 'Mixolydian'), 2);
+  assert.equal(k('A', 'Harmonic minor'), 0);
+  assert.equal(k('E', 'Blues'), 1);
+  assert.equal(k('Bb', 'Major pentatonic'), -2);
+  assert.equal(k('G#', 'Major (Ionian)'), 0);
+});
+
+test('notes land on the right line, with accidentals only where needed', () => {
+  const at = (root, scale, list, perBar = 16) => T.staffNotes(
+    list.map(midi => ({ midi, ...T.describe(midi, root, T.scaleMap(root, scale)) })), T.keySignature(root, scale), perBar);
+  // Guitar low E is written on E3, middle C (string 2, fret 1) on C5.
+  assert.deepEqual(at('C', 'Major (Ionian)', [40, 60]).map(n => n.step), [23, 35]);
+  // B sharp and C flat belong to the octave of their letter.
+  assert.deepEqual(at('C#', 'Major (Ionian)', [60, 61]).map(n => n.step), [34, 35]);
+  assert.deepEqual(at('Gb', 'Major (Ionian)', [59, 58]).map(n => n.step), [35, 34]);
+  assert.deepEqual(at('G', 'Major (Ionian)', [54, 55]).map(n => n.sign), [null, null]);
+  // G sharp in A harmonic minor: marked once per bar.
+  assert.deepEqual(at('A', 'Harmonic minor', [56, 57, 56, 56], 3).map(n => n.sign), [1, null, null, 1]);
+  // A natural after a sharp in the same bar.
+  assert.deepEqual(at('E', 'Minor pentatonic', [54, 55, 53]).map(n => n.sign), [null, null, 0]);
+});

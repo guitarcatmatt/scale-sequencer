@@ -1,6 +1,6 @@
 # Scale Sequencer
 
-Builds guitar scale sequences and shows them as tab, fretboard diagrams and sound.
+Builds guitar scale sequences and shows them as standard notation, tab, fretboard diagrams and sound.
 
 **To use it:** double-click `index.html`. Keep all the files together in the same folder.
 
@@ -17,6 +17,9 @@ Builds guitar scale sequences and shows them as tab, fretboard diagrams and soun
 - Diagram dots show note names or intervals only. No finger numbers or playing-order numbers.
 - The contour graph shows the whole sequence. "Same movement, different start" lists the sequences that make the same endless line (124, 131 and 312), an idea from a page of three-note diatonic patterns.
 - With Direction set to Down, the app flips the number sequence: 1 2 4 is played as 4 3 1.
+- The range starts out as every note in the fingering.
+- In the CAGED E shape, rising groups start on the root, not on the scale note just below it. That low note still shows on the fretboard, and falling sequences still go down to it. The other shapes start on their lowest note.
+- Standard notation is written an octave above how the guitar sounds, as usual, in 4/4. Modes get the key signature that fits them (D Dorian has none); other scales get their root's major or minor signature plus accidentals. If the notes run out partway through the last bar, it is left short, with no rests. Copy tab copies only the tab.
 - Groups stop when the next one would run past the top note of the range.
 - CAGED and Berklee need standard tuning intervals. 3NPS needs a scale of seven or more notes.
 - Berklee shapes are William Leavitt's, taken from two online charts and not checked against the book. Where two of his types start on the same note, the one with less stretching is used.

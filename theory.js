@@ -263,9 +263,10 @@
     const high = Math.min(open.length - 1, Math.max(o.lowString, o.highString));
     let notes = [];
     let truncated = false;
+    let shape = null;
 
     if (SYSTEMS.includes(o.layout)) {
-      const shape = currentShape(o);
+      shape = currentShape(o);
       if (shape) notes = shape.notes.filter(n => n.string >= low && n.string <= high);
     } else if (o.layout === 'position') {
       for (let s = low; s <= high; s++) {
@@ -305,7 +306,16 @@
         list = list.filter(n => n.midi <= top);
       }
     }
-    return { notes: list, truncated, short };
+
+    // The E shape is thought of from its root, but has a scale note just below it on the same
+    // string. Rising groups start on the root, unless the player added a lower note by hand.
+    let start = 0;
+    if (o.layout === 'caged' && shape && shape.id === 'E') {
+      const first = list.findIndex(n => n.degree === '1');
+      const added = list.slice(0, Math.max(0, first)).some(n => edits.has(key(n)));
+      if (first > 0 && list[first].string === list[0].string && !added) start = first;
+    }
+    return { notes: list, truncated, short, start };
   }
 
   // "1 2 3 4" or "1,3,2,4" or "1324" -> [1,2,3,4]. Returns null if it isn't valid.
@@ -319,15 +329,20 @@
   }
 
   // Returns cells; each cell is a list of indexes into the fingering.
-  function buildCells(count, pattern, shift, direction, alternate) {
+  // Rising groups begin at index `first`. Falling ones use every note, from the top down.
+  function buildCells(count, pattern, shift, direction, alternate, first = 0) {
     const reach = Math.max(...pattern);
-    const up = [];
-    for (let start = 0; start + reach <= count; start += shift) {
-      up.push(pattern.map(p => start + p - 1));
-    }
+    const run = from => {
+      const cells = [];
+      for (let start = from; start + reach <= count; start += shift) {
+        cells.push(pattern.map(p => start + p - 1));
+      }
+      return cells;
+    };
     const flip = cells => (alternate ? cells.map((c, i) => (i % 2 ? [...c].reverse() : c)) : cells);
-    const rising = flip(up);
-    const falling = flip(up.map(c => c.map(i => count - 1 - i)));
+    const fromFirst = run(first);
+    const rising = flip(fromFirst.length ? fromFirst : run(0));
+    const falling = flip(run(0).map(c => c.map(i => count - 1 - i)));
     if (direction === 'up') return rising;
     if (direction === 'down') return falling;
     // A plain run shouldn't hit its top note twice at the turn.
@@ -399,7 +414,7 @@
         count.push({ t: (inBar % notesPerBeat === 0 ? String(inBar / notesPerBeat + 1) : '').padEnd(3) });
         if ((i + 1) % perBar === 0) count.push({ t: ' ' });
       }
-      systems.push({ count, rows });
+      systems.push({ count, rows, from, to });
     }
     return systems;
   }
@@ -409,7 +424,48 @@
     return systems.map(s => [s.count, ...s.rows].map(line).join('\n')).join('\n\n');
   }
 
+  // ---------- standard notation ----------
+  // Sharps (positive) or flats (negative) in the key signature. A mode of the major scale gets
+  // the signature that fits it exactly; anything else gets its root's major or minor signature.
+  function keySignature(root, scaleName) {
+    const names = [...scaleMap(root, scaleName).values()].map(n => n.name);
+    const degrees = SCALES[scaleName].split(' ');
+    if (names.length === 7) {
+      for (let k = -7; k <= 7; k++) {
+        const signs = signatureSigns(k);
+        if (names.every(n => accidental(n.slice(1)) === signs[LETTERS.indexOf(n[0])])) return k;
+      }
+    }
+    const minor = degrees.includes('b3') && !degrees.includes('3');
+    const k = 'FCGDAEB'.indexOf(root[0]) - 1 + 7 * accidental(root.slice(1)) - (minor ? 3 : 0);
+    return Math.abs(k) <= 7 ? k : 0; // keys past seven sharps or flats are written out instead
+  }
+
+  // The sharp (1) or flat (-1) a signature puts on each letter, C to B.
+  function signatureSigns(k) {
+    const order = k > 0 ? 'FCGDAEB' : 'BEADGCF';
+    return LETTERS.map(l => (order.indexOf(l) < Math.abs(k) ? Math.sign(k) : 0));
+  }
+
+  // Where each note sits on the staff. `step` counts letters up from C0, so middle C is 28.
+  // Guitar and bass are written an octave above how they sound. `sign` is the accidental to
+  // print (-2 to 2, 0 for a natural), or null if the signature or the bar already covers it.
+  function staffNotes(notes, signature, perBar) {
+    const signs = signatureSigns(signature);
+    let bar = new Map();
+    return notes.map((n, i) => {
+      if (i % perBar === 0) bar = new Map();
+      const letter = LETTERS.indexOf(n.name[0]);
+      const sign = accidental(n.name.slice(1));
+      const step = (Math.floor((n.midi + 12 - sign) / 12) - 1) * 7 + letter;
+      const now = bar.has(step) ? bar.get(step) : signs[letter];
+      bar.set(step, sign);
+      return { step, sign: sign === now ? null : sign };
+    });
+  }
+
   const api = {
+    keySignature, staffNotes,
     SYSTEMS, systemProblem, systemShapes, currentShape, MAX_FRET, ROOTS, SCALES, TUNINGS, SHARPS, mod, spell, scaleMap, describe,
     buildFingering, parsePattern, buildCells, permute, normalize, sameMovement, layoutTab, tabText,
   };

@@ -17,7 +17,7 @@ const PRESETS = [
 
 const DEFAULTS = {
   root: 'C', scale: 'Major (Ionian)', tuning: 'Standard',
-  layout: 'caged', shape: 'E', fret: 7, lowString: 0, highString: 5, range: '1',
+  layout: 'caged', shape: 'E', fret: 7, lowString: 0, highString: 5, range: 'all',
   pattern: '1 2 3 4', shift: 1, direction: 'up', alternate: false,
   tempo: 80, perBeat: 4, loop: false, click: false,
   labels: 'name', lefty: false, arrows: true, edits: [],
@@ -483,15 +483,144 @@ function drawMatches() {
   }));
 }
 
+// ---------- standard notation ----------
+const SP = 8; // distance between two staff lines
+
+// Signs are drawn rather than typed, because many phones have no font with a clef in it.
+// They are drawn around (0, 0): the line a clef is named after, or the middle of an accidental.
+function drawClef(parent, x, y, bass) {
+  const g = el('g', { transform: `translate(${x} ${y})` }, parent);
+  if (bass) {
+    el('circle', { cx: 2.6, cy: 0, r: 2.8 }, g);
+    el('path', { d: 'M0.4 -1C0.4 -6 4 -8.2 8 -8.2C13.5 -8.2 16.2 -4.6 16.2 0.6C16.2 9 9 15 0.4 19.4C7.5 14 12 8.5 12 0.8C12 -4 10.8 -7 7.4 -7C4.4 -7 2.2 -5 2 -1.6Z' }, g);
+    for (const cy of [-4, 4]) el('circle', { cx: 20, cy, r: 1.6 }, g);
+    return;
+  }
+  el('path', { d: 'M9 3.2C5.5 0.5 7 -5.4 11.6 -5.6C16.4 -5.8 18.8 -2.4 18.6 1.2C18.4 5.6 15 8 10.8 8C4.4 8 0.6 3.6 0.8 -2.4C1 -10 7 -14.4 11 -19C14.4 -23 15.4 -27 14.8 -31C14.4 -34.2 13 -35.6 11.8 -34.6C9.2 -32.4 8 -28 8.8 -23L13.4 13.6C14 18.6 11.4 21 8.4 20.6C6.4 20.4 5 19 5.2 17', class: 'thin', 'stroke-width': 1.4 }, g);
+  el('path', { d: 'M10.8 8C4.4 8 0.6 3.6 0.8 -2.4C1 -10 7 -14.4 11 -19C14.4 -23 15.4 -27 14.8 -31C14.6 -27.6 13 -24.6 10 -21.4C6 -17 -1.4 -11 -1.4 -2.6C-1.4 4.6 4 9.4 10.8 8Z' }, g);
+  el('path', { d: 'M9 3.2C5.5 0.5 7 -5.4 11.6 -5.6C16.4 -5.8 18.8 -2.4 18.6 1.2C17.4 -1.6 15 -3.4 12 -3.2C8.4 -3 7.4 0.4 9 3.2Z' }, g);
+  el('circle', { cx: 7.4, cy: 17.4, r: 2.5 }, g);
+}
+
+function drawSign(parent, x, y, sign) {
+  const g = el('g', { transform: `translate(${x} ${y})` }, parent);
+  const thin = d => el('path', { d, class: 'thin' }, g);
+  const thick = d => el('path', { d, class: 'thick' }, g);
+  const flat = 'M-2.6 -13V4.6C0.6 2.6 3 0.6 3 -1.6C3 -4 -0.4 -4 -2.6 -1';
+  if (sign === 1) { thin('M-1.4 -10V11M1.7 -11V10'); thick('M-3.2 -3L3.4 -5M-3.2 5L3.4 3'); }
+  if (sign === 0) { thin('M-2.2 -11V5M2.2 -5V11'); thick('M-2 -3.6L2 -4.8M-2 4.8L2 3.6'); }
+  if (sign === -1) thin(flat);
+  if (sign === -2) { thin(flat); el('path', { d: flat, class: 'thin', transform: 'translate(-6 0)' }, g); }
+  if (sign === 2) thick('M-2.6 -2.6L2.6 2.6M-2.6 2.6L2.6 -2.6');
+}
+
+// How far the tab moves right to leave room for the clef, key signature and 4/4.
+const staffIndent = signature => 32 + Math.abs(signature) * 7;
+
+// One line of music, spaced so that every note sits above its number in the tab below.
+function drawStaff(sys, places, signature, cw) {
+  const bass = Math.max(...T.TUNINGS[state.tuning]) < 50;
+  const topStep = bass ? 26 : 38; // the letter on the top line
+  const per = state.perBeat, perBar = per * 4, barChars = perBar * 3 + 2;
+  const indent = staffIndent(signature);
+  const count = sys.to - sys.from;
+  const x = i => indent + (4.75 + (i - sys.from) * 3 + 2 * Math.floor((i - sys.from) / perBar)) * cw;
+  const y = step => (topStep - step) * SP / 2;
+  const mid = 2 * SP;
+  const bars = Math.ceil(count / perBar);
+  const barX = k => indent + (k * perBar >= count
+    ? 3 + (bars - 1) * barChars + 1 + (count - (bars - 1) * perBar) * 3 + 0.5
+    : 3 + k * barChars - 0.5) * cw;
+  const end = barX(bars);
+
+  let min = -20, max = 4 * SP + 16;
+  const reach = v => { min = Math.min(min, v - 4); max = Math.max(max, v + 4); };
+  const svg = el('svg', { class: 'staff', role: 'img', 'aria-label': 'Standard notation' });
+  for (let l = 0; l < 5; l++) el('line', { x1: 0, x2: end, y1: l * SP, y2: l * SP, class: 'staff-line' }, svg);
+  for (let k = 1; k <= bars; k++) el('path', { d: `M${barX(k)} 0V${4 * SP}`, class: 'thin' }, svg);
+
+  drawClef(svg, 4, bass ? SP : 3 * SP, bass);
+  const spots = signature > 0 ? [38, 35, 39, 36, 33, 37, 34] : [34, 37, 33, 36, 32, 35, 31];
+  spots.slice(0, Math.abs(signature)).forEach((step, i) =>
+    drawSign(svg, 33 + i * 7, y(bass ? step - 14 : step), Math.sign(signature)));
+  if (sys.from === 0) {
+    const tx = 38 + Math.abs(signature) * 7;
+    el('text', { x: tx, y: 2 * SP - 1, class: 'time' }, svg, 4);
+    el('text', { x: tx, y: 4 * SP - 1, class: 'time' }, svg, 4);
+  }
+
+  for (let from = sys.from; from < sys.to; from += per) {
+    const beat = [];
+    for (let i = from; i < Math.min(from + per, sys.to); i++) beat.push({ i, x: x(i), y: y(places[i].step), ...places[i] });
+    const highest = Math.min(...beat.map(n => n.y)), lowest = Math.max(...beat.map(n => n.y));
+    const up = lowest - mid > mid - highest;
+    const dir = up ? -1 : 1;
+    const stemX = n => n.x + (up ? 4.6 : -4.6);
+    const last = beat[beat.length - 1];
+    // The beam follows the line of the notes, but never leans by more than one space.
+    const width = last.x - beat[0].x;
+    const lean = Math.max(-SP, Math.min(SP, (last.y - beat[0].y) / 2));
+    const slope = width ? lean / width : 0;
+    // Push the beam out until every stem is long enough and reaches the middle line.
+    const need = beat.map(n => {
+      const tip = n.y + dir * 3.25 * SP;
+      return (up ? Math.min(tip, mid) : Math.max(tip, mid)) - slope * (n.x - beat[0].x);
+    });
+    const base = up ? Math.min(...need) : Math.max(...need);
+    const beamY = n => base + slope * (n.x - beat[0].x);
+
+    for (const n of beat) {
+      const g = el('g', {}, svg);
+      g.dataset.staff = n.i;
+      for (let s = topStep + 2; s <= n.step; s += 2) el('line', { x1: n.x - 8, x2: n.x + 8, y1: y(s), y2: y(s), class: 'staff-line' }, g);
+      for (let s = topStep - 10; s >= n.step; s -= 2) el('line', { x1: n.x - 8, x2: n.x + 8, y1: y(s), y2: y(s), class: 'staff-line' }, g);
+      el('ellipse', { cx: n.x, cy: n.y, rx: 5.2, ry: 3.7, transform: `rotate(-20 ${n.x} ${n.y})` }, g);
+      el('path', { d: `M${stemX(n)} ${n.y}V${beamY(n)}`, class: 'thin' }, g);
+      if (n.sign !== null) drawSign(g, n.x - 11, n.y, n.sign);
+      reach(n.y);
+      reach(beamY(n));
+    }
+    const beams = per === 1 ? 0 : per < 4 ? 1 : 2;
+    for (let b = 0; b < beams; b++) {
+      const off = -dir * b * 6;
+      const a = stemX(beat[0]), ay = beamY(beat[0]) + off;
+      if (beat.length === 1) {
+        // A note left over on its own gets flags.
+        el('path', { d: `M${a} ${ay}q1 ${-dir * 5} 5 ${-dir * 8}q3 ${-dir * 3} 1 ${-dir * 8}`, class: 'thin' }, svg);
+        continue;
+      }
+      const z = stemX(last), zy = beamY(last) + off, h = -dir * 4;
+      el('path', { d: `M${a - 0.6} ${ay}L${z + 0.6} ${zy}V${zy + h}L${a - 0.6} ${ay + h}Z` }, svg);
+    }
+    if (per % 3 === 0) {
+      const ty = (beamY(beat[0]) + beamY(last)) / 2 + (up ? -5 : 13);
+      el('text', { x: (stemX(beat[0]) + stemX(last)) / 2, y: ty, class: 'tuplet' }, svg, per);
+      reach(ty + (up ? -10 : 0));
+    }
+  }
+  const W = Math.ceil(end + 1), H = Math.ceil(max - min);
+  svg.setAttribute('width', W);
+  svg.setAttribute('height', H);
+  svg.setAttribute('viewBox', `0 ${min} ${W} ${H}`);
+  return svg;
+}
+
 function drawTab() {
   const box = $('tab');
   const probe = document.createElement('pre');
   probe.textContent = '0'.repeat(50);
   box.replaceChildren(probe);
-  const chars = Math.floor(box.clientWidth / (probe.getBoundingClientRect().width / 50));
+  const cw = probe.getBoundingClientRect().width / 50;
+  const signature = T.keySignature(state.root, state.scale);
+  const places = T.staffNotes(view.notes, signature, state.perBeat * 4);
+  const indent = staffIndent(signature);
+  const chars = Math.floor((box.clientWidth - indent) / cw);
   const systems = T.layoutTab(view.notes, state.tuning, state.perBeat, 4, chars);
   box.replaceChildren(...systems.map(sys => {
+    const line = document.createElement('div');
+    line.className = 'system';
     const pre = document.createElement('pre');
+    pre.style.paddingLeft = `${indent}px`;
     const count = document.createElement('span');
     count.className = 'count';
     count.textContent = sys.count.map(c => c.t).join('') + '\n';
@@ -508,7 +637,8 @@ function drawTab() {
       }
       pre.append('\n');
     }
-    return pre;
+    line.append(drawStaff(sys, places, signature, cw), pre);
+    return line;
   }));
 }
 
@@ -633,7 +763,7 @@ function update(change = {}) {
   const pattern = T.parsePattern(state.pattern);
   const built = T.buildFingering(state);
   view.fingering = built.notes;
-  view.cells = pattern ? T.buildCells(built.notes.length, pattern, state.shift, state.direction, state.alternate) : [];
+  view.cells = pattern ? T.buildCells(built.notes.length, pattern, state.shift, state.direction, state.alternate, built.start) : [];
   view.notes = view.cells.flat().map(i => view.fingering[i]);
   view.cellOf = view.cells.flatMap((c, i) => c.map(() => i));
 
@@ -764,6 +894,7 @@ function highlight(i) {
   const marks = [
     mini,
     document.querySelector(`#tab [data-i="${i}"]`),
+    document.querySelector(`#tab [data-staff="${i}"]`),
     document.querySelector(`#neck [data-note="${key}"]`),
     document.querySelector(`#cells [data-cell="${view.cellOf[i]}"]`),
   ];
