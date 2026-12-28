@@ -174,7 +174,7 @@ $('resetEdits').onclick = () => update({ edits: [] });
 $('print').onclick = () => window.print();
 $('print').hidden = window.self !== window.top; // the shared page runs in a frame, where printing is blocked
 $('copy').onclick = async () => {
-  const text = `${pretty(state.root)} ${state.scale}\n${$('summary').textContent}\n${[...$('groups').children].map(li => li.textContent).join(' | ')}\n\n` +
+  const text = `${pretty(state.root)} ${state.scale}\nPattern ${state.pattern}, ${view.cells.length} groups\n${[...$('groups').children].map(li => li.textContent).join(' | ')}\n\n` +
     T.tabText(T.layoutTab(view.notes, state.tuning, state.perBeat, 4, 80));
   let ok = true;
   try { await navigator.clipboard.writeText(text); } catch { ok = false; }
@@ -818,16 +818,15 @@ function update(change = {}) {
   const help = $('patternHelp');
   help.classList.toggle('bad', !pattern);
   help.textContent = pattern
-    ? '1 is the note each group starts on, 2 is the next scale note, and so on. Use any order, length or repeats.'
+    ? '1 is the note each group starts on, 2 is the next scale note, and so on.'
     : 'Tap numbers above, or type up to 32 numbers from 1 to 24 with spaces between them, such as 1 3 2 4.';
 
   const summary = [];
-  if (pattern) summary.push(view.cells.length
-    ? `Pattern ${pattern.join(' ')}, ${view.cells.length} groups, ${view.notes.length} notes.`
-    : `This pattern needs ${Math.max(...pattern)} notes, but the fingering has only ${built.notes.length}. Use more strings or a shorter pattern.`);
+  if (pattern && !view.cells.length) summary.push(`This pattern needs ${Math.max(...pattern)} notes, but the fingering has only ${built.notes.length}. Use more strings or a shorter pattern.`);
   if (built.short) summary.push(`This fingering doesn’t cover the full ${state.range === '1' ? 'octave' : '2 octaves'} from its lowest root. Try another starting fret or more strings.`);
   if (built.truncated) summary.push('This fingering runs off the neck, so some strings are left out. Try another starting fret or fingering.');
   $('summary').textContent = summary.join(' ');
+  $('summary').hidden = !summary.length;
   $('title').setAttribute('aria-label', `${pretty(state.root)} ${state.scale}`);
   $('groupsLabel').textContent = state.labels === 'name' ? 'Note names in each group' : 'Intervals in each group';
   $('groups').replaceChildren(...view.cells.map(cell => {
@@ -894,7 +893,7 @@ function start(from = 0, to = view.notes.length, canLoop = true) {
   if (navigator.audioSession) navigator.audioSession.type = 'playback';
   audio ||= new AudioContext();
   audio.resume();
-  const run = { next: from, step: 0, time: audio.currentTime + 0.08, queue: [], sources: [] };
+  const run = { next: from, step: 0, time: audio.currentTime + 0.08, queue: [], sources: [], follow: canLoop, line: null };
   playing = run;
   $('play').textContent = 'Stop';
 
@@ -963,11 +962,26 @@ function highlight(i) {
     marks.push(point);
   }
   marks.forEach(m => m && m.classList.add('live'));
+  if (playing?.follow) followTab(document.querySelector(`#tab [data-staff="${i}"]`)?.closest('.system'));
   // A small pop, so a note played twice in a row still shows as two notes.
   if (mini && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     mini.parentNode.append(mini);
     mini.animate([{ transform: 'scale(1.4)' }, { transform: 'scale(1)' }], { duration: 160, easing: 'ease-out' });
   }
+}
+
+// On a big screen the fretboard stays put while the music scrolls under it. Each time playback
+// reaches a new line, bring that line up, unless the player is looking at another part of the page.
+function followTab(line) {
+  if (!line || line === playing.line) return;
+  playing.line = line;
+  if (getComputedStyle($('neckBox')).position !== 'sticky') return;
+  const top = document.querySelector('.transport').offsetHeight + $('neckBox').offsetHeight;
+  const tab = $('tab').getBoundingClientRect(), box = line.getBoundingClientRect();
+  if (tab.top > innerHeight || tab.bottom < top) return;
+  if (box.top >= top && box.bottom <= innerHeight) return;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.scrollBy({ top: box.top - top - 8, behavior: calm ? 'auto' : 'smooth' });
 }
 
 $('wholeScale').onclick = () => showGroup(-1);
@@ -998,6 +1012,21 @@ document.querySelectorAll('details').forEach(d => {
     if (d.open && d.id === 'contourFold') drawContour();
     if (d.open && d.id === 'shapesFold') drawShapes();
   });
+});
+
+document.querySelectorAll('[data-fold]').forEach(button => {
+  const id = button.dataset.fold;
+  const show = open => {
+    $(id).hidden = !open;
+    button.setAttribute('aria-expanded', open);
+  };
+  button.setAttribute('aria-controls', id);
+  show(!!folds[id]);
+  button.onclick = () => {
+    folds[id] = $(id).hidden;
+    show(folds[id]);
+    store('ss.folds', folds);
+  };
 });
 
 let resizeTimer;

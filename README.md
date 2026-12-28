@@ -23,7 +23,8 @@ Builds guitar scale sequences and shows them as standard notation, tab, fretboar
 - Choosing a system starts on the pattern with its root on the 6th string: the CAGED E shape, 3NPS pattern 1, or Berklee position 1. Changing key or scale keeps the pattern in use.
 - The shapes of the chosen system sit in a sideways-scrolling strip above the fretboard.
 - The title is two dropdowns for key and scale.
-- The sequence editor sits right under the title. "More settings" folds out under it with tuning, fingering, shape, strings and range. There is no side panel, and each control appears once. (A version with a dropdown for each number was tried and dropped.)
+- The sequence editor sits right under the title. Under it, one row of buttons opens More settings (tuning, fingering, shape, strings and range), My sequences, and the note names. There is no side panel, and each control appears once. (A version with a dropdown for each number was tried and dropped.)
+- On a big screen the Play bar and fretboard stay in view while the notation and tab scroll under them, and Play brings up each new line of music as it is reached. Phones and short windows don't do this, because there isn't room.
 - More settings, My sequences, Note names, Contour, and Same movement start folded away. Those sections, the shapes strip and Each group can all be folded, and the browser remembers which (`ss.folds`).
 - Standard notation is written an octave above how the guitar sounds, as usual, in 4/4. Modes get the key signature that fits them (D Dorian has none); other scales get their root's major or minor signature plus accidentals. If the notes run out partway through the last bar, it is left short, with no rests. Copy tab copies only the tab.
 - Groups stop when the next one would run past the top note of the range.

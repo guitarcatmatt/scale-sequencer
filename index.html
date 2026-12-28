@@ -63,8 +63,12 @@
       </fieldset>
       <p class="help" id="patternHelp"></p>
     </form>
-    <details id="settingsFold">
-      <summary>More settings</summary>
+    <div class="folds">
+      <button type="button" data-fold="settingsFold">More settings</button>
+      <button type="button" data-fold="savedFold">My sequences</button>
+      <button type="button" data-fold="groupsFold" id="groupsLabel"></button>
+    </div>
+    <div id="settingsFold" hidden>
       <form class="controls" id="controls" onsubmit="return false">
         <fieldset>
           <legend>Tuning</legend>
@@ -113,9 +117,8 @@
           </label>
         </fieldset>
       </form>
-    </details>
-    <details id="savedFold">
-      <summary>My sequences</summary>
+    </div>
+    <div id="savedFold" hidden>
       <div class="saved-box">
         <div class="save">
           <input type="text" id="saveName" placeholder="Name this sequence" aria-label="Sequence name" maxlength="60">
@@ -124,27 +127,32 @@
         <ul id="saved"></ul>
         <p class="help" id="syncNote" role="status" hidden></p>
       </div>
-    </details>
+    </div>
+    <div id="groupsFold" hidden>
+      <ol id="groups" aria-label="Notes in each group"></ol>
+    </div>
 
     <p id="summary"></p>
     <p class="help" id="layoutNote" hidden></p>
-
-    <details id="groupsFold">
-      <summary id="groupsLabel"></summary>
-      <ol id="groups" aria-label="Notes in each group"></ol>
-    </details>
 
     <section id="allShapes">
       <details id="shapesFold" open>
         <summary><h3 id="allTitle"></h3></summary>
         <div id="shapes" class="strip"></div>
-        <p class="help">Click one to use it on the fretboard below.</p>
       </details>
     </section>
 
-    <section>
+    <div class="play-area">
+    <section id="neckBox">
       <div class="head">
         <h3>Fretboard</h3>
+        <div class="step" id="step">
+          <button type="button" id="wholeScale" aria-pressed="true">Whole scale</button>
+          <button type="button" id="prevGroup">Previous group</button>
+          <button type="button" id="nextGroup">Next group</button>
+          <button type="button" id="playGroup" hidden>Play group</button>
+          <span id="groupName" aria-live="polite"></span>
+        </div>
         <label>Show <select data-key="labels">
           <option value="name">Note names</option>
           <option value="degree">Intervals</option>
@@ -152,18 +160,11 @@
         <label class="check"><input type="checkbox" data-key="lefty"> Left-handed</label>
         <button type="button" id="resetEdits" hidden>Undo my note changes</button>
       </div>
-      <div class="step" id="step">
-        <button type="button" id="wholeScale" aria-pressed="true">Whole scale</button>
-        <button type="button" id="prevGroup">Previous group</button>
-        <button type="button" id="nextGroup">Next group</button>
-        <button type="button" id="playGroup" hidden>Play group</button>
-        <span id="groupName" aria-live="polite"></span>
-      </div>
       <div class="scroll" id="neck"></div>
-      <p class="help">Step through the groups with the buttons or the left and right arrow keys. Click any fret to add or remove a note.</p>
     </section>
+    <p class="help">Click any fret to add or remove a note. The left and right arrow keys step through the groups.</p>
 
-    <section>
+    <section id="tabBox">
       <div class="head">
         <h3>Notation and tab</h3>
         <button type="button" id="copy">Copy tab</button>
@@ -171,6 +172,7 @@
       </div>
       <div class="scroll" id="tab"></div>
     </section>
+    </div>
 
     <section>
       <details id="cellsFold" open>

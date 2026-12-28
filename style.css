@@ -66,13 +66,17 @@ h2 { margin: 24px 0 4px; display: flex; flex-wrap: wrap; gap: 4px 8px; }
 .sequence .help { grid-column: 1 / -1; margin: 0; }
 summary { cursor: pointer; width: fit-content; padding: 6px 0; font-weight: 600; }
 summary h3 { display: inline; }
-#groupsFold { margin-top: 6px; }
+.folds { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.folds button[aria-expanded=true] { background: var(--ink); color: var(--page); border-color: var(--ink); }
+#groupsFold { margin-bottom: 12px; }
 details > .check { margin: 6px 0; }
 h3 { font-size: 17px; margin: 0; }
 #summary { margin: 0; color: var(--soft); max-width: 65ch; }
-section { margin-top: 24px; }
+section { margin-top: 18px; }
 .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 10px; }
 .head h3 { margin-right: auto; }
+#neckBox h3 { margin-right: 0; }
+#neckBox .step { flex: 1 1 auto; }
 .help { color: var(--soft); font-size: 13px; margin: 6px 0; }
 .help.bad { color: var(--ink); font-weight: 600; }
 
@@ -111,7 +115,7 @@ button:hover { border-color: var(--ink); }
 #saved button:first-child { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; }
 #saved button:hover { text-decoration: underline; }
 
-.step { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
+.step { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .step button[aria-pressed=true] { background: var(--ink); color: var(--page); border-color: var(--ink); }
 #groupName { font-size: 17px; font-weight: 600; margin-left: 8px; }
 .scroll { overflow-x: auto; }
@@ -191,12 +195,18 @@ svg text { font-family: inherit; }
   summary { padding: 10px 0; }
 }
 /* A phone on its side is too short to give up space to a fixed bar. */
+/* On a big screen the Play bar and fretboard stay in view while the music scrolls under them. */
+@media (min-width: 861px) and (min-height: 700px) {
+  .transport { position: sticky; top: 0; z-index: 2; background: var(--page); height: 57px; border-bottom: 1px solid var(--line); }
+  #neckBox { position: sticky; top: 57px; z-index: 1; background: var(--page); padding: 10px 0 6px; border-bottom: 1px solid var(--line); }
+}
 @media (max-height: 500px) { .transport { position: static; } }
 @media print {
-  #settingsFold, #savedFold, .transport, .sequence, .help, .head button, .head label, .step button { display: none !important; }
+  .folds, #settingsFold, #savedFold, .transport, .sequence, .help, .head button, .head label, .step button { display: none !important; }
   main { padding: 0; }
   #neck svg { min-width: 0; }
   .strip { flex-wrap: wrap; }
+  #neckBox { position: static; }
   .system, .cell { break-inside: avoid; }
   * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
