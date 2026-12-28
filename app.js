@@ -19,8 +19,8 @@ const DEFAULTS = {
   root: 'C', scale: 'Major (Ionian)', tuning: 'Standard',
   layout: 'caged', shape: 'E', fret: 7, lowString: 0, highString: 5, range: 'all',
   pattern: '1 2 3 4', shift: 1, direction: 'up', alternate: false,
-  tempo: 80, perBeat: 4, loop: false, click: false,
-  labels: 'name', lefty: false, arrows: true, edits: [],
+  tempo: 80, perBeat: 1, loop: false, click: false,
+  labels: 'name', lefty: false, arrows: true, edits: [], version: 2,
 };
 
 function load(key, fallback) {
@@ -38,7 +38,10 @@ function restore(old) {
   return { ...DEFAULTS, ...rest };
 }
 
-let state = restore(load('ss.state', {}));
+// Sixteenth notes used to be the default, so a rhythm left over from then moves to the new one.
+const last = load('ss.state', {});
+if (!last.version && last.perBeat === 4) last.perBeat = DEFAULTS.perBeat;
+let state = restore(last);
 let saved = load('ss.saved', []);
 let view = { fingering: [], notes: [], cells: [], cellOf: [], shapes: [], shape: 0 };
 let group = -1; // the group shown on the main fretboard, or -1 for the whole scale
@@ -715,7 +718,9 @@ function drawShapes() {
   const seen = new Set();
   const lowest = view.shapes.map((s, i) => [s, i]).filter(([s]) => !seen.has(s.id) && seen.add(s.id));
   $('allTitle').textContent = isSystem() ? `All ${lowest.length} ${SYSTEM_TITLES[state.layout]}` : '';
-  $('shapes').replaceChildren(...lowest.map(([s, i]) => {
+  const strip = $('shapes');
+  const scrolled = strip.scrollLeft;
+  strip.replaceChildren(...lowest.map(([s, i]) => {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'cell';
@@ -724,6 +729,12 @@ function drawShapes() {
     button.onclick = () => useShape(i);
     return button;
   }));
+  // Keep the strip where it was, moving only if the shape in use would be out of sight.
+  strip.scrollLeft = scrolled;
+  const now = strip.querySelector('[aria-current=true]');
+  if (!now) return;
+  const a = strip.getBoundingClientRect(), b = now.getBoundingClientRect();
+  if (b.left < a.left || b.right > a.right) strip.scrollLeft += (b.left + b.right - a.left - a.right) / 2;
 }
 
 function drawCells() {

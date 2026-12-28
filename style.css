@@ -151,6 +151,8 @@ h4 { font-size: 15px; margin: 18px 0 0; }
 .stack { display: grid; gap: 10px; }
 .stack .help { margin: 0; }
 .minis { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 18px 20px; }
+.strip { display: flex; gap: 8px; overflow-x: auto; padding: 3px 3px 8px; }
+.strip .cell { flex: 0 0 150px; }
 .cell { height: auto; padding: 6px; border-color: transparent; text-align: left; font-size: 13px; background: none; }
 .cell[aria-current=true] { border-color: var(--ink); }
 .cell.live .dot circle, .cell.live .dot rect { fill: var(--line); }
@@ -185,6 +187,7 @@ h4 { font-size: 15px; margin: 18px 0 0; }
   .app { display: block; }
   main { padding: 0; }
   #neck svg { min-width: 0; }
+  .strip { flex-wrap: wrap; }
   .system, .cell { break-inside: avoid; }
   * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
