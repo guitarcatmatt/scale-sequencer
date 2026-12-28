@@ -21,6 +21,8 @@ Builds guitar scale sequences and shows them as standard notation, tab, fretboar
 - In the CAGED E shape, rising groups start on the root, not on the scale note just below it. That low note still shows on the fretboard, and falling sequences still go down to it. The other shapes start on their lowest note.
 - The rhythm starts out as quarter notes.
 - The shapes of the chosen system sit in a sideways-scrolling strip above the fretboard.
+- The title is two dropdowns for key and scale, the same as the ones in the settings.
+- Note names, Contour, and Same movement start folded away. Those sections, the shapes strip and Each group can all be folded, and the browser remembers which (`ss.folds`).
 - Standard notation is written an octave above how the guitar sounds, as usual, in 4/4. Modes get the key signature that fits them (D Dorian has none); other scales get their root's major or minor signature plus accidentals. If the notes run out partway through the last bar, it is left short, with no rests. Copy tab copies only the tab.
 - Groups stop when the next one would run past the top note of the range.
 - CAGED and Berklee need standard tuning intervals. 3NPS needs a scale of seven or more notes.

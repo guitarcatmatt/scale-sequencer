@@ -118,15 +118,23 @@
       <label class="check"><input type="checkbox" data-key="click"> Metronome</label>
     </div>
 
-    <h2 id="title"></h2>
+    <h2 id="title">
+      <select data-key="root" id="titleRoot" aria-label="Key"></select>
+      <select data-key="scale" id="titleScale" aria-label="Scale"></select>
+    </h2>
     <p id="summary"></p>
 
-    <ol id="groups" aria-label="Notes in each group"></ol>
+    <details id="groupsFold">
+      <summary id="groupsLabel"></summary>
+      <ol id="groups" aria-label="Notes in each group"></ol>
+    </details>
 
     <section id="allShapes">
-      <div class="head"><h3 id="allTitle"></h3></div>
-      <div id="shapes" class="strip"></div>
-      <p class="help">Click one to use it on the fretboard below.</p>
+      <details id="shapesFold" open>
+        <summary><h3 id="allTitle"></h3></summary>
+        <div id="shapes" class="strip"></div>
+        <p class="help">Click one to use it on the fretboard below.</p>
+      </details>
     </section>
 
     <section>
@@ -159,24 +167,29 @@
       <div class="scroll" id="tab"></div>
     </section>
 
-    <section id="contourBox">
-      <div class="head"><h3>Contour</h3></div>
-      <div class="scroll" id="contour"></div>
-      <p class="help">The shape of the line. Each step up is one scale note, and the darker lines are the root.</p>
-      <div id="matchBox">
-        <h4>Same movement, different start</h4>
-        <p class="help">These follow the same line, but each group begins on a different note. Click one to switch to it and hear three groups.</p>
-        <div id="matches" class="minis"></div>
-      </div>
+    <section>
+      <details id="cellsFold" open>
+        <summary><h3>Each group</h3></summary>
+        <label class="check"><input type="checkbox" data-key="arrows"> Show arrows</label>
+        <p class="help">Click a diagram to hear it and watch each note light up in order.</p>
+        <div id="cells" class="minis"></div>
+      </details>
     </section>
 
-    <section>
-      <div class="head">
-        <h3>Each group</h3>
-        <label class="check"><input type="checkbox" data-key="arrows"> Show arrows</label>
-      </div>
-      <p class="help">Click a diagram to hear it and watch each note light up in order.</p>
-      <div id="cells" class="minis"></div>
+    <section id="contourBox">
+      <details id="contourFold">
+        <summary><h3>Contour</h3></summary>
+        <div class="scroll" id="contour"></div>
+        <p class="help">The shape of the line. Each step up is one scale note, and the darker lines are the root.</p>
+      </details>
+    </section>
+
+    <section id="matchBox">
+      <details id="matchFold">
+        <summary><h3>Same movement, different start</h3></summary>
+        <p class="help">These follow the same line, but each group begins on a different note. Click one to switch to it and hear three groups.</p>
+        <div id="matches" class="minis"></div>
+      </details>
     </section>
   </main>
 </div>

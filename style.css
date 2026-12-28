@@ -51,10 +51,20 @@ body {
 main { padding: 24px 32px 64px; min-width: 0; }
 
 h1 { font-size: 20px; margin: 0 0 20px; }
-h2 { font-size: 32px; line-height: 1.15; margin: 28px 0 4px; text-wrap: balance; }
+h2 { margin: 24px 0 4px; display: flex; flex-wrap: wrap; gap: 4px 8px; }
+#title select {
+  font-size: 30px; font-weight: 700; height: 48px; max-width: 100%; padding: 0 6px; margin-left: -7px;
+  border-color: transparent; field-sizing: content; cursor: pointer;
+}
+#title select + select { margin-left: 0; }
+#title select:hover { border-color: var(--line); }
+summary { cursor: pointer; width: fit-content; padding: 6px 0; font-weight: 600; }
+summary h3 { display: inline; }
+#groupsFold { margin-top: 6px; }
+details > .check { margin: 6px 0; }
 h3 { font-size: 17px; margin: 0; }
 #summary { margin: 0; color: var(--soft); max-width: 65ch; }
-section { margin-top: 32px; }
+section { margin-top: 24px; }
 .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 10px; }
 .head h3 { margin-right: auto; }
 .help { color: var(--soft); font-size: 13px; margin: 6px 0; }
@@ -81,7 +91,7 @@ button:hover { border-color: var(--ink); }
 #pattern { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 16px; }
 .keys { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .keys button { padding: 0; }
-#groups { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 17px; font-weight: 600; }
+#groups { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 17px; font-weight: 600; }
 .primary { background: var(--ink); color: var(--page); border-color: var(--ink); min-width: 84px; font-weight: 600; }
 
 .transport { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
@@ -122,7 +132,6 @@ svg text { font-family: inherit; }
 .dot.live circle, .dot.live rect { fill: var(--live); }
 .dot.live text { fill: var(--on-live); }
 
-h4 { font-size: 15px; margin: 18px 0 0; }
 .step-line { stroke: var(--line); stroke-width: 1; opacity: .5; }
 .root-line { stroke: var(--soft); stroke-width: 1.5; }
 .group-line { stroke: var(--line); stroke-width: 1; }
@@ -179,6 +188,8 @@ h4 { font-size: 15px; margin: 18px 0 0; }
   select, input[type=text], input[type=number] { font-size: 16px; }
   select, input[type=text], input[type=number], button { height: 44px; }
   .cell { height: auto; }
+  #title select { font-size: 24px; }
+  summary { padding: 10px 0; }
 }
 /* A phone on its side is too short to give up space to a fixed bar. */
 @media (max-height: 500px) { .transport { position: static; } }

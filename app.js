@@ -46,10 +46,13 @@ let saved = load('ss.saved', []);
 let view = { fingering: [], notes: [], cells: [], cellOf: [], shapes: [], shape: 0 };
 let group = -1; // the group shown on the main fretboard, or -1 for the whole scale
 
+const pretty = s => s.replace(/#/g, '♯').replace(/b/g, '♭');
+
 // ---------- controls ----------
 const fill = (el, options) => el.replaceChildren(...options.map(([v, t]) => new Option(t, v)));
-fill($('root'), T.ROOTS.map(r => [r, r]));
-fill($('scale'), Object.keys(T.SCALES).map(s => [s, s]));
+// Key and scale appear twice: in the settings, and as the page's title.
+for (const id of ['root', 'titleRoot']) fill($(id), T.ROOTS.map(r => [r, pretty(r)]));
+for (const id of ['scale', 'titleScale']) fill($(id), Object.keys(T.SCALES).map(s => [s, s]));
 fill($('tuning'), Object.keys(T.TUNINGS).map(s => [s, s]));
 fill($('preset'), [...PRESETS.map((p, i) => [i, p[0]]), ['', 'Custom']]);
 
@@ -169,7 +172,7 @@ $('settings').onclick = () => {
   $('settings').textContent = open ? 'Hide settings' : 'Change scale and sequence';
 };
 $('copy').onclick = async () => {
-  const text = `${$('title').textContent}\n${$('summary').textContent}\n${[...$('groups').children].map(li => li.textContent).join(' | ')}\n\n` +
+  const text = `${pretty(state.root)} ${state.scale}\n${$('summary').textContent}\n${[...$('groups').children].map(li => li.textContent).join(' | ')}\n\n` +
     T.tabText(T.layoutTab(view.notes, state.tuning, state.perBeat, 4, 80));
   let ok = true;
   try { await navigator.clipboard.writeText(text); } catch { ok = false; }
@@ -310,7 +313,6 @@ function el(name, attrs = {}, parent, text) {
   if (parent) parent.append(node);
   return node;
 }
-const pretty = s => s.replace(/#/g, '♯').replace(/b/g, '♭');
 
 function dot(parent, x, y, r, label, isRoot, cls = '') {
   const g = el('g', { class: `dot ${cls}` }, parent);
@@ -784,7 +786,6 @@ function update(change = {}) {
     ? '1 is the note each group starts on, 2 is the next scale note, and so on. Use any order, length or repeats.'
     : 'Tap numbers above, or type up to 32 numbers from 1 to 24 with spaces between them, such as 1 3 2 4.';
 
-  $('title').textContent = `${pretty(state.root)} ${state.scale}`;
   const summary = [];
   if (pattern) summary.push(view.cells.length
     ? `Pattern ${pattern.join(' ')}, ${view.cells.length} groups, ${view.notes.length} notes.`
@@ -792,6 +793,8 @@ function update(change = {}) {
   if (built.short) summary.push(`This fingering doesn’t cover the full ${state.range === '1' ? 'octave' : '2 octaves'} from its lowest root. Try another starting fret or more strings.`);
   if (built.truncated) summary.push('This fingering runs off the neck, so some strings are left out. Try another starting fret or fingering.');
   $('summary').textContent = summary.join(' ');
+  $('title').setAttribute('aria-label', `${pretty(state.root)} ${state.scale}`);
+  $('groupsLabel').textContent = state.labels === 'name' ? 'Note names in each group' : 'Intervals in each group';
   $('groups').replaceChildren(...view.cells.map(cell => {
     const li = document.createElement('li');
     li.textContent = cell.map(i => pretty(view.fingering[i][state.labels])).join(' ');
@@ -937,9 +940,22 @@ document.addEventListener('keydown', e => {
 });
 $('play').onclick = () => (playing ? stop() : start());
 document.addEventListener('keydown', e => {
-  if (e.code !== 'Space' || e.target.closest('input, select, button')) return;
+  if (e.code !== 'Space' || e.target.closest('input, select, button, summary')) return;
   e.preventDefault();
   $('play').click();
+});
+
+// Folding sections stay the way the player left them.
+const folds = load('ss.folds', {});
+document.querySelectorAll('details').forEach(d => {
+  if (d.id in folds) d.open = folds[d.id];
+  d.addEventListener('toggle', () => {
+    folds[d.id] = d.open;
+    store('ss.folds', folds);
+    // These two are laid out to fit the space they have, which is none while folded.
+    if (d.open && d.id === 'contourFold') drawContour();
+    if (d.open && d.id === 'shapesFold') drawShapes();
+  });
 });
 
 let resizeTimer;
