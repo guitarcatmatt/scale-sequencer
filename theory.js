@@ -464,7 +464,63 @@
     });
   }
 
+  // ---------- links ----------
+  // A sequence written out as link text, such as key=C&scale=major-ionian&seq=1-3-2-4. It uses
+  // only characters that messaging apps leave alone, so no spaces, brackets or # signs.
+  const slug = name => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const oneOf = (list, write = String) => ({ write, read: t => list.find(v => write(v) === t) });
+  const whole = (min, max) => ({
+    write: String,
+    read: t => (/^\d{1,3}$/.test(t) && +t >= min && +t <= max ? +t : undefined),
+  });
+  const LINK = {
+    root: ['key', oneOf(ROOTS, r => r.replace('#', 's'))],
+    scale: ['scale', oneOf(Object.keys(SCALES), slug)],
+    pattern: ['seq', {
+      write: p => (parsePattern(p) || []).join('-'),
+      read: t => (/^[\d-]+$/.test(t) ? parsePattern(t.replace(/-/g, ' '))?.join(' ') : undefined),
+    }],
+    shift: ['move', whole(1, 12)],
+    direction: ['dir', oneOf(['up', 'down', 'both'])],
+    alternate: ['alt', oneOf([false, true], v => (v ? '1' : '0'))],
+    tempo: ['tempo', whole(30, 260)],
+    perBeat: ['per', oneOf([1, 2, 3, 4, 6])],
+    tuning: ['tuning', oneOf(Object.keys(TUNINGS), slug)],
+    layout: ['fingering', oneOf([...SYSTEMS, 'position', '2', '3', '4'])],
+    shape: ['shape', { write: s => s || '0', read: t => (/^\w{1,3}$/.test(t) ? (t === '0' ? '' : t) : undefined) }],
+    fret: ['fret', whole(0, MAX_FRET)],
+    lowString: ['from', whole(0, 6)],
+    highString: ['to', whole(0, 6)],
+    range: ['range', oneOf(['all', 'root', '1', '2'])],
+    edits: ['notes', {
+      write: list => list.map(e => e.replace(':', '.')).join('_'),
+      read: t => (t === '' ? [] : /^\d\.\d{1,2}(_\d\.\d{1,2}){0,99}$/.test(t) ? t.replace(/\./g, ':').split('_') : undefined),
+    }],
+  };
+
+  function toLink(state) {
+    return Object.entries(LINK)
+      .filter(([key]) => key !== 'edits' || state.edits.length)
+      .map(([key, [name, kind]]) => `${name}=${kind.write(state[key])}`).join('&');
+  }
+
+  // The settings in a link, or null if any part is missing or makes no sense.
+  function fromLink(text) {
+    const parts = new Map(text.replace(/^#/, '').split('&').map(p => p.split('=')));
+    const out = {};
+    for (const [key, [name, kind]] of Object.entries(LINK)) {
+      const value = kind.read(parts.get(name) ?? '');
+      if (value === undefined || value === null) return null;
+      out[key] = value;
+    }
+    const open = TUNINGS[out.tuning];
+    if (out.lowString >= open.length || out.highString >= open.length) return null;
+    if (out.edits.some(e => +e.split(':')[0] >= open.length || +e.split(':')[1] > MAX_FRET)) return null;
+    return out;
+  }
+
   const api = {
+    toLink, fromLink,
     keySignature, staffNotes,
     SYSTEMS, systemProblem, systemShapes, currentShape, MAX_FRET, ROOTS, SCALES, TUNINGS, SHARPS, mod, spell, scaleMap, describe,
     buildFingering, parsePattern, buildCells, permute, normalize, sameMovement, layoutTab, tabText,

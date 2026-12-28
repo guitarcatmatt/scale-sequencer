@@ -27,6 +27,7 @@
       <label class="check"><input type="checkbox" data-key="click"> Metronome</label>
     </div>
 
+    <p id="linkNote" role="status" hidden><span></span> <button type="button" id="linkBack">Back to mine</button></p>
     <h2 id="title">
       <select data-key="root" id="titleRoot" aria-label="Key"></select>
       <select data-key="scale" id="titleScale" aria-label="Scale"></select>
@@ -67,7 +68,9 @@
       <button type="button" data-fold="settingsFold">More settings</button>
       <button type="button" data-fold="savedFold">My sequences</button>
       <button type="button" data-fold="groupsFold" id="groupsLabel"></button>
+      <button type="button" id="copyLink">Copy link</button>
     </div>
+    <input type="text" id="linkText" aria-label="Link to this sequence" readonly hidden>
     <div id="settingsFold" hidden>
       <form class="controls" id="controls" onsubmit="return false">
         <fieldset>

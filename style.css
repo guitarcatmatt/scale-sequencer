@@ -69,6 +69,9 @@ summary h3 { display: inline; }
 .folds { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .folds button[aria-expanded=true] { background: var(--ink); color: var(--page); border-color: var(--ink); }
 #groupsFold { margin-bottom: 12px; }
+#linkText { width: 100%; margin-bottom: 12px; }
+#linkNote { margin: 14px 0 0; }
+#linkNote button { margin-left: 6px; }
 details > .check { margin: 6px 0; }
 h3 { font-size: 17px; margin: 0; }
 #summary { margin: 0; color: var(--soft); max-width: 65ch; }
@@ -202,7 +205,7 @@ svg text { font-family: inherit; }
 }
 @media (max-height: 500px) { .transport { position: static; } }
 @media print {
-  .folds, #settingsFold, #savedFold, .transport, .sequence, .help, .head button, .head label, .step button { display: none !important; }
+  .folds, #linkText, #linkNote, #settingsFold, #savedFold, .transport, .sequence, .help, .head button, .head label, .step button { display: none !important; }
   main { padding: 0; }
   #neck svg { min-width: 0; }
   .strip { flex-wrap: wrap; }

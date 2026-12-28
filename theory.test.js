@@ -219,3 +219,34 @@ test('notes land on the right line, with accidentals only where needed', () => {
   // A natural after a sharp in the same bar.
   assert.deepEqual(at('E', 'Minor pentatonic', [54, 55, 53]).map(n => n.sign), [null, null, 0]);
 });
+
+test('a link brings back the same sequence', () => {
+  const first = {
+    root: 'F#', scale: 'Diminished (half-whole)', pattern: '1 3 2 4', shift: 2, direction: 'both', alternate: true,
+    tempo: 132, perBeat: 6, tuning: 'Drop D', layout: 'position', shape: '', fret: 0, lowString: 1, highString: 4,
+    range: 'root', edits: ['1:0', '3:12'],
+  };
+  assert.deepEqual(T.fromLink(`#${T.toLink(first)}`), first);
+  assert.equal(/^[\w.=&-]+$/.test(T.toLink(first)), true);
+  // Every key, scale, tuning and fingering has its own spelling.
+  for (const root of T.ROOTS) assert.equal(T.fromLink(T.toLink({ ...first, root })).root, root);
+  for (const scale of Object.keys(T.SCALES)) assert.equal(T.fromLink(T.toLink({ ...first, scale })).scale, scale);
+  for (const tuning of Object.keys(T.TUNINGS)) {
+    assert.equal(T.fromLink(T.toLink({ ...first, tuning, lowString: 0, highString: 3, edits: [] })).tuning, tuning);
+  }
+  for (const layout of [...T.SYSTEMS, 'position', '2', '3', '4']) {
+    assert.equal(T.fromLink(T.toLink({ ...first, layout, shape: 'E' })).layout, layout);
+  }
+});
+
+test('damaged links are refused', () => {
+  const good = T.toLink({
+    root: 'C', scale: 'Major (Ionian)', pattern: '12', shift: 1, direction: 'up', alternate: false, tempo: 80, perBeat: 1,
+    tuning: 'Standard', layout: 'caged', shape: 'E', fret: 7, lowString: 0, highString: 5, range: 'all', edits: [],
+  });
+  assert.equal(T.fromLink(good) !== null, true);
+  for (const bad of ['', 'seq=1-2', good.slice(0, 60), good.replace('key=C', 'key=H'), good.replace('tempo=80', 'tempo=9999'),
+    good.replace(/seq=[\d-]+/, 'seq=1-99'), good.replace('shape=E', 'shape=<b>'), good.replace('to=5', 'to=6'), `${good}&notes=9.1`]) {
+    assert.equal(T.fromLink(bad), null);
+  }
+});

@@ -33,6 +33,8 @@ Builds guitar scale sequences and shows them as standard notation, tab, fretboar
 - Harmonic minor and similar scales adapt the major shapes by moving the changed notes on the same string.
 - Saved sequences live in the browser that saved them, not in this folder.
 
+- Copy link makes a link that holds the whole sequence: key, scale, pattern, movement, direction, tempo, rhythm, tuning, fingering, range and any hand-picked notes. Nothing is stored online. Viewing choices (note names or intervals, left-handed, arrows, loop, metronome) stay as each person has them. Links always open the public app, so it has to be up to date with this copy.
+- Opening a link never touches saved sequences, and Back to mine returns to what was there before. A damaged link is refused rather than half-opened.
 - On narrow screens the Play bar stays at the top.
 
 ## Not tested yet

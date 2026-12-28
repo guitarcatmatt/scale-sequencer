@@ -182,6 +182,47 @@ $('copy').onclick = async () => {
   setTimeout(() => { $('copy').textContent = 'Copy tab'; }, 1500);
 };
 
+// ---------- links ----------
+// Links always point to the public app, since other people can't open a copy on this computer.
+// The sequence goes after the #, which browsers don't send to the website.
+const PUBLIC_APP = 'https://guitarcatmatt.github.io/scale-sequencer/';
+
+$('copyLink').onclick = async () => {
+  const link = `${PUBLIC_APP}#${T.toLink(state)}`;
+  let ok = true;
+  try { await navigator.clipboard.writeText(link); } catch { ok = false; }
+  // If the browser won't copy, show the link so it can be copied by hand.
+  $('linkText').hidden = ok;
+  $('linkText').value = link;
+  if (!ok) $('linkText').select();
+  $('copyLink').textContent = ok ? 'Link copied' : 'Copy the link below';
+  setTimeout(() => { $('copyLink').textContent = 'Copy link'; }, 2000);
+};
+
+let mine = null; // what was on screen before a link was opened
+
+// Take the sequence out of the address, if there is one. It is then an ordinary sequence, so
+// changes made to it survive a reload.
+function openLink(hadOwn) {
+  if (!/[#&]seq=/.test(location.hash)) return;
+  const linked = T.fromLink(location.hash);
+  try { history.replaceState(null, '', location.pathname + location.search); } catch { /* leave it */ }
+  // After several links in a row, Back to mine still means the player's own.
+  const before = $('linkNote').hidden || !mine ? state : mine;
+  if (linked) update({ ...linked, version: DEFAULTS.version });
+  if (linked) mine = hadOwn ? before : null;
+  $('linkNote').hidden = !!linked && !hadOwn;
+  $('linkNote').firstElementChild.textContent = linked
+    ? 'This sequence came from a link.'
+    : 'That link is incomplete or damaged, so it couldn’t be opened. Try copying the whole link again.';
+  $('linkBack').hidden = !linked || !mine;
+}
+$('linkBack').onclick = () => {
+  update(mine);
+  $('linkNote').hidden = true;
+};
+window.addEventListener('hashchange', () => openLink(true));
+
 // ---------- saved sequences ----------
 // Every sequence is kept in this browser. On the shared web page it is also kept in the
 // viewer's own private storage, so the list follows them between devices.
@@ -792,6 +833,7 @@ function drawCells() {
 function update(change = {}) {
   if (Object.keys(change).some(k => !['loop', 'click', 'tempo'].includes(k))) stop();
   state = { ...state, ...change };
+  $('linkText').hidden = true;
   const problem = T.systemProblem(state.layout, state.scale, state.tuning);
   $('layoutNote').hidden = !problem;
   if (problem) {
@@ -835,6 +877,7 @@ function update(change = {}) {
     return li;
   }));
   $('resetEdits').hidden = !state.edits.length;
+  $('copyLink').disabled = !pattern;
   $('play').disabled = $('copy').disabled = !view.notes.length;
 
   drawMini();
@@ -1040,4 +1083,5 @@ window.addEventListener('resize', () => {
 
 renderSaved();
 update();
+openLink(Object.keys(last).length > 0);
 connectSaved();
