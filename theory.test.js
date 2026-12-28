@@ -177,6 +177,21 @@ test('CAGED E shape: rising groups start on the root, falling ones use every not
   assert.equal(groups({ shape: 'D', fret: 9 }, 'up')[0], 'DEFG');
 });
 
+test('the starting pattern of each system has its root on the lowest string, in every key and scale', () => {
+  const start = { caged: 'E', '3nps': '1', berklee: '1' };
+  for (const system of T.SYSTEMS) for (const root of T.ROOTS) for (const scale of Object.keys(T.SCALES)) {
+    if (T.systemProblem(system, scale, 'Standard')) continue;
+    const list = shapesOf(system, root, scale).filter(s => s.id === start[system]);
+    const map = T.scaleMap(root, scale);
+    assert.equal(list.length > 0, true, `${system} ${root} ${scale}`);
+    for (const s of list) {
+      const low = s.notes.filter(n => n.string === 0).map(n => T.describe(n.midi, root, map).degree);
+      assert.equal(low.includes('1'), true, `${system} ${root} ${scale}`);
+      if (system !== 'caged') assert.equal(low[0], '1', `${system} ${root} ${scale}`);
+    }
+  }
+});
+
 test('key signatures', () => {
   const k = (r, s) => T.keySignature(r, s);
   assert.equal(k('C', 'Major (Ionian)'), 0);

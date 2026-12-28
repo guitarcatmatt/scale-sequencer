@@ -15,12 +15,15 @@ const PRESETS = [
   ['Skip and fill', '1 3 2 4', 1],
 ];
 
+// The pattern each system starts on: the one with its root on the lowest string.
+const ROOT_SHAPE = { caged: 'E', '3nps': '1', berklee: '1' };
+
 const DEFAULTS = {
   root: 'C', scale: 'Major (Ionian)', tuning: 'Standard',
   layout: 'caged', shape: 'E', fret: 7, lowString: 0, highString: 5, range: 'all',
   pattern: '1 2 3 4', shift: 1, direction: 'up', alternate: false,
   tempo: 80, perBeat: 1, loop: false, click: false,
-  labels: 'name', lefty: false, arrows: true, edits: [], version: 2,
+  labels: 'name', lefty: false, arrows: true, edits: [], version: 3,
 };
 
 function load(key, fallback) {
@@ -35,12 +38,16 @@ function restore(old) {
   const { startOnRoot, ...rest } = old;
   if (rest.layout && rest.shape === undefined) rest.shape = '';
   if (startOnRoot !== undefined && !rest.range) rest.range = startOnRoot ? 'root' : 'all';
-  return { ...DEFAULTS, ...rest };
+  return { ...DEFAULTS, ...rest, version: DEFAULTS.version };
 }
 
 // Sixteenth notes used to be the default, so a rhythm left over from then moves to the new one.
 const last = load('ss.state', {});
 if (!last.version && last.perBeat === 4) last.perBeat = DEFAULTS.perBeat;
+// Switching systems used to land on whichever pattern was nearest, so start afresh from the root one.
+if ((last.version || 1) < 3 && ROOT_SHAPE[last.layout] && last.shape !== ROOT_SHAPE[last.layout]) {
+  Object.assign(last, { shape: ROOT_SHAPE[last.layout], edits: [] });
+}
 let state = restore(last);
 let saved = load('ss.saved', []);
 let view = { fingering: [], notes: [], cells: [], cellOf: [], shapes: [], shape: 0 };
@@ -50,9 +57,8 @@ const pretty = s => s.replace(/#/g, '♯').replace(/b/g, '♭');
 
 // ---------- controls ----------
 const fill = (el, options) => el.replaceChildren(...options.map(([v, t]) => new Option(t, v)));
-// Key and scale appear twice: in the settings, and as the page's title.
-for (const id of ['root', 'titleRoot']) fill($(id), T.ROOTS.map(r => [r, pretty(r)]));
-for (const id of ['scale', 'titleScale']) fill($(id), Object.keys(T.SCALES).map(s => [s, s]));
+fill($('titleRoot'), T.ROOTS.map(r => [r, pretty(r)]));
+fill($('titleScale'), Object.keys(T.SCALES).map(s => [s, s]));
 fill($('tuning'), Object.keys(T.TUNINGS).map(s => [s, s]));
 fill($('preset'), [...PRESETS.map((p, i) => [i, p[0]]), ['', 'Custom']]);
 
@@ -131,6 +137,7 @@ document.querySelectorAll('[data-key]').forEach(el => {
       change.lowString = 0;
       change.highString = T.TUNINGS[value].length - 1;
     }
+    if (key === 'layout') change.shape = ROOT_SHAPE[value] || '';
     // Hand-picked notes belong to one fingering, so a new fingering starts clean.
     if (['root', 'scale', 'tuning', 'layout', 'fret', 'lowString', 'highString'].includes(key)) change.edits = [];
     update(change);
@@ -166,11 +173,6 @@ $('nextVar').onclick = () => reorder(1);
 $('resetEdits').onclick = () => update({ edits: [] });
 $('print').onclick = () => window.print();
 $('print').hidden = window.self !== window.top; // the shared page runs in a frame, where printing is blocked
-$('settings').onclick = () => {
-  const open = $('controls').classList.toggle('open');
-  $('settings').setAttribute('aria-expanded', open);
-  $('settings').textContent = open ? 'Hide settings' : 'Change scale and sequence';
-};
 $('copy').onclick = async () => {
   const text = `${pretty(state.root)} ${state.scale}\n${$('summary').textContent}\n${[...$('groups').children].map(li => li.textContent).join(' | ')}\n\n` +
     T.tabText(T.layoutTab(view.notes, state.tuning, state.perBeat, 4, 80));
@@ -440,6 +442,39 @@ function drawContour() {
   el('polyline', { points: steps.map((s, i) => `${x(i)},${y(s)}`).join(' '), class: 'line' }, svg);
   steps.forEach((s, i) => { el('circle', { cx: x(i), cy: y(s), r: 4, class: 'point' }, svg).dataset.point = i; });
   box.replaceChildren(svg);
+}
+
+// The small contour beside the number sequence: a few groups at a time, the first one bold.
+// While playing it turns the page to keep up.
+let miniFrom = 0, miniSize = 1;
+function drawMini(from = 0) {
+  const cells = view.cells;
+  $('mini').hidden = !cells.length;
+  if (!cells.length) return;
+  miniSize = Math.max(1, Math.min(4, Math.floor(24 / cells[0].length)));
+  miniFrom = Math.floor(from / miniSize) * miniSize;
+  const shown = cells.slice(miniFrom, miniFrom + miniSize);
+  const steps = shown.flat();
+  const low = Math.min(...steps), high = Math.max(...steps);
+  const W = 260, H = 100, pad = 9;
+  // Always leave room for a full page, so the last few groups keep the same spacing.
+  const gap = (W - pad * 2) / Math.max(1, miniSize * cells[0].length - 1);
+  const x = i => pad + i * gap;
+  const y = s => (high === low ? H / 2 : pad + (high - s) * (H - pad * 2) / (high - low));
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Contour of the groups named above' });
+  for (let s = low; s <= high; s++) {
+    if (view.fingering[s].degree === '1') el('line', { x1: 0, x2: W, y1: y(s), y2: y(s), class: 'root-line' }, svg);
+  }
+  const points = steps.map((s, i) => `${x(i)},${y(s)}`);
+  el('polyline', { points: points.join(' '), class: 'line' }, svg);
+  if (miniFrom === 0) el('polyline', { points: points.slice(0, shown[0].length).join(' '), class: 'line strong' }, svg);
+  const offset = cells.slice(0, miniFrom).flat().length;
+  steps.forEach((s, i) => {
+    el('circle', { cx: x(i), cy: y(s), r: steps.length > 24 ? 2.5 : 4, class: 'point' }, svg).dataset.point = offset + i;
+  });
+  $('miniGraph').replaceChildren(svg);
+  const end = miniFrom + shown.length;
+  $('miniName').textContent = `Contour, ${shown.length > 1 ? `groups ${miniFrom + 1}–${end}` : `group ${end}`} of ${cells.length}`;
 }
 
 function drawMatches() {
@@ -803,6 +838,7 @@ function update(change = {}) {
   $('resetEdits').hidden = !state.edits.length;
   $('play').disabled = $('copy').disabled = !view.notes.length;
 
+  drawMini();
   drawContour();
   drawMatches();
   drawTab();
@@ -900,7 +936,12 @@ function stop() {
 function highlight(i) {
   document.querySelectorAll('.live').forEach(n => n.classList.remove('live'));
   const note = view.notes[i];
-  if (!note) return;
+  if (!note) {
+    if (miniFrom) drawMini();
+    return;
+  }
+  const at = view.cellOf[i];
+  if (at < miniFrom || at >= miniFrom + miniSize) drawMini(at);
   // While stepping through groups, the fretboard follows the music.
   if (group >= 0 && group !== view.cellOf[i]) showGroup(view.cellOf[i]);
   const key = `${note.string}:${note.fret}`;
@@ -909,6 +950,7 @@ function highlight(i) {
     mini,
     document.querySelector(`#tab [data-i="${i}"]`),
     document.querySelector(`#tab [data-staff="${i}"]`),
+    document.querySelector(`#mini [data-point="${i}"]`),
     document.querySelector(`#neck [data-note="${key}"]`),
     document.querySelector(`#cells [data-cell="${view.cellOf[i]}"]`),
   ];

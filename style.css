@@ -45,12 +45,11 @@ body {
   color: var(--ink);
   font: 15px/1.45 "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
 }
-.app { display: grid; grid-template-columns: 300px minmax(0, 1fr); min-height: 100vh; }
-.controls { background: var(--panel); padding: 24px 20px; }
-#settings { display: none; }
-main { padding: 24px 32px 64px; min-width: 0; }
+.controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px 32px; background: var(--panel); border-radius: 6px; padding: 18px 20px; margin: 4px 0 10px; }
+.saved-box { display: grid; gap: 8px; max-width: 420px; margin: 4px 0 10px; }
+main { max-width: 1240px; margin: 0 auto; padding: 20px 32px 64px; }
 
-h1 { font-size: 20px; margin: 0 0 20px; }
+h1 { font-size: 20px; margin: 0 0 14px; }
 h2 { margin: 24px 0 4px; display: flex; flex-wrap: wrap; gap: 4px 8px; }
 #title select {
   font-size: 30px; font-weight: 700; height: 48px; max-width: 100%; padding: 0 6px; margin-left: -7px;
@@ -58,6 +57,13 @@ h2 { margin: 24px 0 4px; display: flex; flex-wrap: wrap; gap: 4px 8px; }
 }
 #title select + select { margin-left: 0; }
 #title select:hover { border-color: var(--line); }
+.sequence { margin: 12px 0; }
+#mini { margin: 0; min-width: 0; }
+#mini figcaption { color: var(--soft); font-size: 13px; margin-bottom: 3px; }
+#miniGraph { background: var(--page); border-radius: 5px; padding: 6px; }
+#miniGraph svg { width: 100%; height: auto; max-height: 150px; }
+#mini .point.live { r: 6px; }
+.sequence .help { grid-column: 1 / -1; margin: 0; }
 summary { cursor: pointer; width: fit-content; padding: 6px 0; font-weight: 600; }
 summary h3 { display: inline; }
 #groupsFold { margin-top: 6px; }
@@ -70,14 +76,13 @@ section { margin-top: 24px; }
 .help { color: var(--soft); font-size: 13px; margin: 6px 0; }
 .help.bad { color: var(--ink); font-weight: 600; }
 
-fieldset { border: 0; padding: 0; margin: 0 0 26px; display: grid; gap: 10px; min-width: 0; }
+fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 10px; align-content: start; min-width: 0; }
 legend { font-weight: 600; font-size: 16px; padding: 0; margin-bottom: 8px; }
 label { font-size: 13px; color: var(--soft); min-width: 0; }
 fieldset label > select, fieldset label > input:not([type=checkbox]) { display: block; width: 100%; margin-top: 3px; }
 .check { display: flex; align-items: center; gap: 7px; color: var(--ink); }
 .check input { margin: 0; width: 16px; height: 16px; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.pair.key { grid-template-columns: 72px 1fr; }
 output { color: var(--ink); font-weight: 600; }
 
 select, input[type=text], input[type=number], button {
@@ -175,14 +180,8 @@ svg text { font-family: inherit; }
 .cell svg { width: 100%; height: auto; }
 
 @media (max-width: 860px) {
-  .app { grid-template-columns: minmax(0, 1fr); }
-  main { padding: 0 16px 48px; }
-  /* On a phone the settings fold away, so the fretboard is near the top. */
+  main { padding: 14px 16px 48px; }
   .controls { padding: 14px 16px; }
-  .controls h1 { margin: 0 0 10px; }
-  #settings { display: block; width: 100%; }
-  .controls fieldset { display: none; }
-  .controls.open fieldset { display: grid; margin: 22px 0 0; }
   .transport { position: sticky; top: 0; z-index: 1; background: var(--page); margin: 0 -16px; padding: 10px 16px; gap: 8px 14px; border-bottom: 1px solid var(--line); }
   /* Smaller text makes iPhones zoom in when a field is tapped. */
   select, input[type=text], input[type=number] { font-size: 16px; }
@@ -194,8 +193,7 @@ svg text { font-family: inherit; }
 /* A phone on its side is too short to give up space to a fixed bar. */
 @media (max-height: 500px) { .transport { position: static; } }
 @media print {
-  .controls, .transport, .help, .head button, .head label, .step button { display: none !important; }
-  .app { display: block; }
+  #settingsFold, #savedFold, .transport, .sequence, .help, .head button, .head label, .step button { display: none !important; }
   main { padding: 0; }
   #neck svg { min-width: 0; }
   .strip { flex-wrap: wrap; }

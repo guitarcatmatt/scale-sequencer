@@ -9,99 +9,8 @@
 </head>
 <body>
 <div class="app">
-  <form class="controls" id="controls" onsubmit="return false">
-    <h1>Scale Sequencer</h1>
-    <button type="button" id="settings" aria-expanded="false">Change scale and sequence</button>
-
-    <fieldset>
-      <legend>Scale</legend>
-      <div class="pair key">
-        <label>Key <select data-key="root" id="root"></select></label>
-        <label>Scale <select data-key="scale" id="scale"></select></label>
-      </div>
-      <label>Tuning <select data-key="tuning" id="tuning"></select></label>
-    </fieldset>
-
-    <fieldset>
-      <legend>On the neck</legend>
-      <label>Fingering
-        <select data-key="layout" id="layout">
-          <optgroup label="Scale systems">
-            <option value="caged">CAGED (5 shapes)</option>
-            <option value="3nps">3 notes per string (3NPS)</option>
-            <option value="berklee">Berklee (7 positions)</option>
-          </optgroup>
-          <optgroup label="From any fret">
-            <option value="position">One position</option>
-            <option value="2">2 notes per string</option>
-            <option value="3">3 notes per string</option>
-            <option value="4">4 notes per string</option>
-          </optgroup>
-        </select>
-      </label>
-      <p class="help" id="layoutNote" hidden></p>
-      <div id="shapeBox" class="stack">
-        <label><span id="shapeWord"></span> <select id="shape"></select></label>
-        <div class="pair">
-          <button type="button" id="prevShape">Lower on neck</button>
-          <button type="button" id="nextShape">Higher on neck</button>
-        </div>
-        <p class="help" id="shapeHelp"></p>
-      </div>
-      <label id="fretBox">Starting fret <output id="fretOut"></output>
-        <input type="range" min="0" max="19" data-key="fret" data-type="number">
-      </label>
-      <div class="pair">
-        <label>From string <select data-key="lowString" data-type="number" id="lowString"></select></label>
-        <label>To string <select data-key="highString" data-type="number" id="highString"></select></label>
-      </div>
-      <label>Range
-        <select data-key="range">
-          <option value="all">Every note in the fingering</option>
-          <option value="root">From the lowest root up</option>
-          <option value="1">1 octave, root to root</option>
-          <option value="2">2 octaves, root to root</option>
-        </select>
-      </label>
-    </fieldset>
-
-    <fieldset>
-      <legend>Sequence</legend>
-      <label>Preset <select id="preset"></select></label>
-      <label>Number sequence
-        <input type="text" data-key="pattern" id="pattern" autocomplete="off" spellcheck="false" aria-describedby="patternHelp">
-      </label>
-      <div class="keys" id="keys" role="group" aria-label="Add a number to the sequence"></div>
-      <p class="help" id="patternHelp"></p>
-      <div class="pair">
-        <button type="button" id="prevVar">Previous order</button>
-        <button type="button" id="nextVar">Next order</button>
-      </div>
-      <label>Move each group by
-        <select data-key="shift" data-type="number" id="shift"></select>
-      </label>
-      <label>Direction
-        <select data-key="direction">
-          <option value="up">Up</option>
-          <option value="down">Down</option>
-          <option value="both">Up, then down</option>
-        </select>
-      </label>
-      <label class="check"><input type="checkbox" data-key="alternate"> Reverse every other group</label>
-    </fieldset>
-
-    <fieldset>
-      <legend>My sequences</legend>
-      <div class="save">
-        <input type="text" id="saveName" placeholder="Name this sequence" aria-label="Sequence name" maxlength="60">
-        <button type="button" id="save">Save</button>
-      </div>
-      <ul id="saved"></ul>
-      <p class="help" id="syncNote" role="status" hidden></p>
-    </fieldset>
-  </form>
-
   <main>
+    <h1>Scale Sequencer</h1>
     <div class="transport">
       <button type="button" id="play" class="primary">Play</button>
       <label>Tempo <input type="number" min="30" max="260" data-key="tempo" data-type="number"></label>
@@ -122,7 +31,103 @@
       <select data-key="root" id="titleRoot" aria-label="Key"></select>
       <select data-key="scale" id="titleScale" aria-label="Scale"></select>
     </h2>
+
+    <form class="controls sequence" aria-label="Sequence" onsubmit="return false">
+      <fieldset>
+        <label>Number sequence
+          <input type="text" data-key="pattern" id="pattern" autocomplete="off" spellcheck="false" aria-describedby="patternHelp">
+        </label>
+        <div class="keys" id="keys" role="group" aria-label="Add a number to the sequence"></div>
+      </fieldset>
+      <figure id="mini">
+        <figcaption id="miniName"></figcaption>
+        <div id="miniGraph"></div>
+      </figure>
+      <fieldset>
+        <label>Preset <select id="preset"></select></label>
+        <div class="pair">
+          <button type="button" id="prevVar">Previous order</button>
+          <button type="button" id="nextVar">Next order</button>
+        </div>
+        <label class="check"><input type="checkbox" data-key="alternate"> Reverse every other group</label>
+      </fieldset>
+      <fieldset>
+        <label>Move each group by <select data-key="shift" data-type="number" id="shift"></select></label>
+        <label>Direction
+          <select data-key="direction">
+            <option value="up">Up</option>
+            <option value="down">Down</option>
+            <option value="both">Up, then down</option>
+          </select>
+        </label>
+      </fieldset>
+      <p class="help" id="patternHelp"></p>
+    </form>
+    <details id="settingsFold">
+      <summary>More settings</summary>
+      <form class="controls" id="controls" onsubmit="return false">
+        <fieldset>
+          <legend>Tuning</legend>
+          <label>Strings tuned to <select data-key="tuning" id="tuning"></select></label>
+        </fieldset>
+
+        <fieldset>
+          <legend>On the neck</legend>
+          <label>Fingering
+            <select data-key="layout" id="layout">
+              <optgroup label="Scale systems">
+                <option value="caged">CAGED (5 shapes)</option>
+                <option value="3nps">3 notes per string (3NPS)</option>
+                <option value="berklee">Berklee (7 positions)</option>
+              </optgroup>
+              <optgroup label="From any fret">
+                <option value="position">One position</option>
+                <option value="2">2 notes per string</option>
+                <option value="3">3 notes per string</option>
+                <option value="4">4 notes per string</option>
+              </optgroup>
+            </select>
+          </label>
+          <div id="shapeBox" class="stack">
+            <label><span id="shapeWord"></span> <select id="shape"></select></label>
+            <div class="pair">
+              <button type="button" id="prevShape">Lower on neck</button>
+              <button type="button" id="nextShape">Higher on neck</button>
+            </div>
+            <p class="help" id="shapeHelp"></p>
+          </div>
+          <label id="fretBox">Starting fret <output id="fretOut"></output>
+            <input type="range" min="0" max="19" data-key="fret" data-type="number">
+          </label>
+          <div class="pair">
+            <label>From string <select data-key="lowString" data-type="number" id="lowString"></select></label>
+            <label>To string <select data-key="highString" data-type="number" id="highString"></select></label>
+          </div>
+          <label>Range
+            <select data-key="range">
+              <option value="all">Every note in the fingering</option>
+              <option value="root">From the lowest root up</option>
+              <option value="1">1 octave, root to root</option>
+              <option value="2">2 octaves, root to root</option>
+            </select>
+          </label>
+        </fieldset>
+      </form>
+    </details>
+    <details id="savedFold">
+      <summary>My sequences</summary>
+      <div class="saved-box">
+        <div class="save">
+          <input type="text" id="saveName" placeholder="Name this sequence" aria-label="Sequence name" maxlength="60">
+          <button type="button" id="save">Save</button>
+        </div>
+        <ul id="saved"></ul>
+        <p class="help" id="syncNote" role="status" hidden></p>
+      </div>
+    </details>
+
     <p id="summary"></p>
+    <p class="help" id="layoutNote" hidden></p>
 
     <details id="groupsFold">
       <summary id="groupsLabel"></summary>
